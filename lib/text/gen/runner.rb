@@ -5,7 +5,76 @@ require "json"
 
 module Text
   module Gen
-    # Runner generastes resuls from the builder that is found with the given key.
+    # ResultAccumulator handles accumulating results with attempt tracking
+    class ResultAccumulator
+      class << self
+        def accumulate(unique:, count:, max_attempts:, &block)
+          new(unique: unique, count: count, max_attempts: max_attempts).accumulate(&block)
+        end
+      end
+
+      def initialize(unique:, count:, max_attempts:)
+        @unique = unique
+        @count = count
+        @max_attempts = max_attempts
+        @results = unique ? {} : []
+        @attempts = max_attempts * count
+      end
+
+      def accumulate(&block)
+        while @results.size < @count
+          result = block.call
+          add_result(result) if result
+
+          @attempts -= 1
+          raise MaxAttemptsError if @attempts.zero?
+        end
+
+        @results.map { |_, v| v }
+      end
+
+      private
+
+      def add_result(result)
+        if @unique
+          @results[result.text] = result
+        else
+          @results << [result.text, result]
+        end
+      end
+    end
+
+    # AltLookup handles alternative filter lookups
+    class AltLookup
+      def initialize(request_filters)
+        @filters = {}
+        populate(request_filters)
+      end
+
+      def key?(key)
+        @filters.key?(key)
+      end
+
+      def [](key)
+        @filters[key]
+      end
+
+      private
+
+      def populate(request_filters)
+        request_filters.each do |f|
+          next unless f["type"] == "alt"
+
+          k = f["key"]
+          v = f["value"]
+          raise FilterError, "Invalid alt filter" if k.nil? || v.nil? || k.empty?
+
+          (@filters[k.to_s.downcase] ||= []) << v
+        end
+      end
+    end
+
+    # Runner generates results from the builder that is found with the given key.
     class Runner
       attr_reader :key, :locale, :lookup, :store, :max_attempts, :max_recursion
 
@@ -26,49 +95,19 @@ module Text
         @request_filters = request_filters
         @max_attempts = max_attempts
         @max_recursion = max_recursion
+        @alt_lookup = AltLookup.new(request_filters)
       end
 
       def unique?
         @unique
       end
 
-      # Alt filters swap out values for the result without calling the builder.
-      # They are persistent through any depth
-      def alts
-        @alts ||= begin
-          hsh = {}
-          @request_filters.each do |f|
-            next unless f["type"] == "alt"
-
-            k = f["key"]
-            v = f["value"]
-            raise FilterError, "Invalid alt filter" if k.nil? || v.nil? || k.empty?
-
-            hsh[k.to_s.downcase] << v
-          end
-          hsh
-        end
-      end
-
       def run(count: 1)
         builder = fetch_builder(key)
-        results = unique? ? {} : []
-        attempts = max_attempts * count # max_attempts per result
-        while results.size < count
-          result = run_builder(key, builder, @request_filters, 0)
-          if result
-            if unique?
-              results[result.text] = result
-            else
-              results << [result.text, result]
-            end
-          end
 
-          attempts -= 1
-          raise MaxAttemptsError if attempts.zero?
+        ResultAccumulator.accumulate(unique: unique?, count: count, max_attempts: max_attempts) do
+          run_builder(key, builder, @request_filters, 0)
         end
-
-        results.map { |_, v| v }
       end
 
       def fetch_builder(key)
@@ -81,12 +120,12 @@ module Text
       def run_builder(key, builder, filters, depth)
         depth += 1
         raise MaxRecursionError if depth > max_recursion
-        return Result.new(text: alts[key], type: :alt, meta: builder["meta"]) if alts.key?(builder["key"])
 
-        current_filters = builder.key?("filters") ? builder["filters"] + filters : filters
-        current_items = Filter.filter_select(builder["items"], current_filters)
-        current_items = Filter.filter_reject(current_items, current_filters)
-        raise FilterError if current_items.empty?
+        alt_result = alt_result_for(key, builder)
+        return alt_result if alt_result
+
+        current_filters = merge_filters(builder, filters)
+        current_items = apply_item_filters(builder["items"], current_filters)
 
         result = run_items(builder["strategy"], current_items, current_filters, builder["meta"], depth)
         result.merge_meta(builder["meta"])
@@ -114,7 +153,7 @@ module Text
 
       def run_item_sequence(items, filters, meta, depth)
         results = items.map { |item| run_item(item, depth) }
-        merge_results(results, filters, meta, type: :sequence)
+        Result.merge(results, filters, meta, type: :sequence)
       end
 
       def run_weighted_items(items, meta, depth)
@@ -130,26 +169,13 @@ module Text
         result
       end
 
-      def merge_results(results, sep, meta = {}, type: :sequence)
-        result = Result.new(
-          text: results.map(&:text).join(sep),
-          type:,
-          value: results.sum(&:value),
-          multiplier: results.reduce(1) { |acc, r| acc * r.multiplier }
-        )
-        result.components.append(*results)
-        result.merge_all_meta(results)
-        result.merge_meta(meta)
-        result
-      end
-
       def run_item(item, depth)
-        text = Filter.replace_locale(item["meta"], locale)
-        return Result.new(text:, type: :locale, value: item["value"], multiplier: item["multiplier"]) if text
+        locale_result = locale_result_for(item)
+        return locale_result if locale_result
 
         results = item["segments"].map { |seg| run_segment(seg, depth) }
         sep = Filter.separator(item["filters"])
-        result = merge_results(results, sep)
+        result = Result.merge(results, sep)
         result.merge_meta(item["meta"])
         result = apply_result_function(result, item["filters"])
         apply_result_filters(result, item["filters"])
@@ -193,6 +219,31 @@ module Text
 
       def apply_result_function(result, filters)
         Filter.functions(result, filters)
+      end
+
+      def merge_filters(builder, filters)
+        builder.key?("filters") ? builder["filters"] + filters : filters
+      end
+
+      def apply_item_filters(items, filters)
+        items = Filter.filter_select(items, filters)
+        items = Filter.filter_reject(items, filters)
+        raise FilterError if items.empty?
+
+        items
+      end
+
+      def alt_result_for(key, builder)
+        return nil unless @alt_lookup.key?(builder["key"])
+
+        Result.new(text: @alt_lookup[key], type: :alt, meta: builder["meta"])
+      end
+
+      def locale_result_for(item)
+        text = Filter.replace_locale(item["meta"], locale)
+        return nil unless text
+
+        Result.new(text:, type: :locale, value: item["value"], multiplier: item["multiplier"])
       end
 
       def to_h

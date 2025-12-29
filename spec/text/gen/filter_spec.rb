@@ -1,0 +1,273 @@
+# frozen_string_literal: true
+
+RSpec.describe Text::Gen::Filter do
+  let(:result) { Text::Gen::Result.new(text: "hello world", type: :test) }
+
+  describe ".functions" do
+    it "returns the result unchanged when filters are empty" do
+      expect(described_class.functions(result, [])).to eq(result)
+    end
+
+    it "applies capitalize filter" do
+      filters = [{ "type" => "capitalize" }]
+      output = described_class.functions(result, filters)
+      expect(output.text).to eq("Hello world")
+    end
+
+    it "applies downcase filter" do
+      result = Text::Gen::Result.new(text: "HELLO WORLD", type: :test)
+      filters = [{ "type" => "downcase" }]
+      output = described_class.functions(result, filters)
+      expect(output.text).to eq("hello world")
+    end
+
+    it "applies upcase filter" do
+      filters = [{ "type" => "upcase" }]
+      output = described_class.functions(result, filters)
+      expect(output.text).to eq("HELLO WORLD")
+    end
+
+    it "applies titleize filter" do
+      filters = [{ "type" => "titleize" }]
+      output = described_class.functions(result, filters)
+      expect(output.text).to eq("Hello World")
+    end
+
+    it "applies meta filter" do
+      filters = [{ "type" => "meta", "key" => "category", "value" => "test" }]
+      output = described_class.functions(result, filters)
+      expect(output.meta["category"]).to include("test")
+    end
+
+    it "applies clear filter" do
+      result.merge_kv("tag", "value1")
+      result.merge_kv("tag", "value2")
+      filters = [{ "type" => "clear", "key" => "tag", "value" => "value1" }]
+      output = described_class.functions(result, filters)
+      expect(output.meta["tag"]).to eq(["value2"])
+    end
+
+    it "applies multiple filters in sequence" do
+      filters = [
+        { "type" => "upcase" },
+        { "type" => "meta", "key" => "processed", "value" => "true" }
+      ]
+      output = described_class.functions(result, filters)
+      expect(output.text).to eq("HELLO WORLD")
+      expect(output.meta["processed"]).to include("true")
+    end
+  end
+
+  describe ".filter_select" do
+    let(:items) do
+      [
+        { "text" => "item1", "meta" => { "tag" => ["a"] } },
+        { "text" => "item2", "meta" => { "tag" => ["b"] } },
+        { "text" => "item3", "meta" => { "tag" => ["a", "b"] } }
+      ]
+    end
+
+    it "returns all items when no select filters" do
+      expect(described_class.filter_select(items, [])).to eq(items)
+    end
+
+    it "filters items by meta key and value" do
+      filters = [{ "type" => "select", "key" => "tag", "value" => "a" }]
+      result = described_class.filter_select(items, filters)
+      expect(result.length).to eq(2)
+      expect(result.map { |i| i["text"] }).to contain_exactly("item1", "item3")
+    end
+
+    it "handles multiple select filters with OR logic" do
+      filters = [
+        { "type" => "select", "key" => "tag", "value" => "a" },
+        { "type" => "select", "key" => "tag", "value" => "b" }
+      ]
+      result = described_class.filter_select(items, filters)
+      expect(result.length).to eq(3)
+    end
+  end
+
+  describe ".filter_reject" do
+    let(:items) do
+      [
+        { "text" => "item1", "meta" => { "tag" => ["a"] } },
+        { "text" => "item2", "meta" => { "tag" => ["b"] } },
+        { "text" => "item3", "meta" => { "tag" => ["a", "b"] } }
+      ]
+    end
+
+    it "returns all items when no reject filters" do
+      expect(described_class.filter_reject(items, [])).to eq(items)
+    end
+
+    it "rejects items by meta key and value" do
+      filters = [{ "type" => "reject", "key" => "tag", "value" => "a" }]
+      result = described_class.filter_reject(items, filters)
+      expect(result.length).to eq(1)
+      expect(result.first["text"]).to eq("item2")
+    end
+
+    it "handles multiple reject filters with AND logic" do
+      filters = [
+        { "type" => "reject", "key" => "tag", "value" => "a" },
+        { "type" => "reject", "key" => "tag", "value" => "b" }
+      ]
+      result = described_class.filter_reject(items, filters)
+      expect(result.length).to eq(0)
+    end
+  end
+
+  describe ".result_select" do
+    it "returns result when no match filters" do
+      expect(described_class.result_select(result, [])).to eq(result)
+    end
+
+    it "returns result when meta matches filter" do
+      result.merge_kv("type", "test")
+      filters = [{ "type" => "match", "key" => "type", "value" => "test" }]
+      expect(described_class.result_select(result, filters)).to eq(result)
+    end
+  end
+
+  describe ".result_reject" do
+    it "returns result when no exclude filters" do
+      expect(described_class.result_reject(result, [])).to eq(result)
+    end
+
+    it "returns result when meta does not match exclude filter" do
+      result.merge_kv("type", "other")
+      filters = [{ "type" => "exclude", "key" => "type", "value" => "test" }]
+      expect(described_class.result_reject(result, filters)).to eq(result)
+    end
+  end
+
+  describe ".replace_locale" do
+    let(:meta) { { "en" => ["Hello"], "es" => ["Hola", "Buenos días"] } }
+
+    it "returns a value from locale array" do
+      result = described_class.replace_locale(meta, "en")
+      expect(result).to eq("Hello")
+    end
+
+    it "handles case-insensitive locale" do
+      result = described_class.replace_locale(meta, "EN")
+      expect(result).to eq("Hello")
+    end
+
+    it "samples from multiple values" do
+      result = described_class.replace_locale(meta, "es")
+      expect(["Hola", "Buenos días"]).to include(result)
+    end
+  end
+
+  describe ".pass_select?" do
+    let(:meta) { { "tag" => ["a", "b"], "category" => ["test"] } }
+
+    it "returns true when value is wildcard and key exists" do
+      expect(described_class.pass_select?(meta, "tag", "*")).to be true
+    end
+
+    it "returns true when key is wildcard and value exists in any array" do
+      expect(described_class.pass_select?(meta, "*", "a")).to be true
+    end
+
+    it "returns true when key and value match" do
+      expect(described_class.pass_select?(meta, "tag", "a")).to be true
+    end
+  end
+
+  describe ".pass_reject?" do
+    let(:meta) { { "tag" => ["a", "b"], "category" => ["test"] } }
+
+    it "returns false when value is wildcard and key exists" do
+      expect(described_class.pass_reject?(meta, "tag", "*")).to be false
+    end
+
+    it "returns false when key is wildcard and value exists in any array" do
+      expect(described_class.pass_reject?(meta, "*", "a")).to be false
+    end
+
+    it "returns false when key and value match" do
+      expect(described_class.pass_reject?(meta, "tag", "a")).to be false
+    end
+
+    it "returns true when key exists but value does not match" do
+      expect(described_class.pass_reject?(meta, "tag", "c")).to be true
+    end
+  end
+
+  describe ".separator" do
+    it "returns empty string when no separator filter" do
+      expect(described_class.separator([])).to eq("")
+    end
+
+    it "returns custom string when key is 'string'" do
+      filters = [{ "type" => "separator", "key" => "string", "value" => ", " }]
+      expect(described_class.separator(filters)).to eq(", ")
+    end
+
+    it "returns tab when key is 'tab'" do
+      filters = [{ "type" => "separator", "key" => "tab" }]
+      expect(described_class.separator(filters)).to eq("\t")
+    end
+
+    it "returns space when key is 'space'" do
+      filters = [{ "type" => "separator", "key" => "space" }]
+      expect(described_class.separator(filters)).to eq(" ")
+    end
+
+    it "returns newline when key is 'newline'" do
+      filters = [{ "type" => "separator", "key" => "newline" }]
+      expect(described_class.separator(filters)).to eq("\n")
+    end
+
+    it "returns empty string for unknown key" do
+      filters = [{ "type" => "separator", "key" => "unknown" }]
+      expect(described_class.separator(filters)).to eq("")
+    end
+  end
+
+  describe ".filter_by_type" do
+    let(:filters) do
+      [
+        { "type" => "capitalize" },
+        { "type" => "meta", "key" => "tag" },
+        { "type" => "upcase" }
+      ]
+    end
+
+    it "returns the first filter matching type" do
+      result = described_class.filter_by_type(filters, "meta")
+      expect(result).to eq({ "type" => "meta", "key" => "tag" })
+    end
+  end
+
+  describe ".filters_by_type" do
+    let(:filters) do
+      [
+        { "type" => "select", "key" => "a" },
+        { "type" => "meta", "key" => "tag" },
+        { "type" => "select", "key" => "b" }
+      ]
+    end
+
+    it "returns filters unchanged when filters are empty" do
+      expect(described_class.filters_by_type([], "select")).to eq([])
+    end
+
+    it "returns all filters matching type" do
+      result = described_class.filters_by_type(filters, "select")
+      expect(result.length).to eq(2)
+      expect(result).to contain_exactly(
+        { "type" => "select", "key" => "a" },
+        { "type" => "select", "key" => "b" }
+      )
+    end
+
+    it "returns empty array when no filters match type" do
+      result = described_class.filters_by_type(filters, "missing")
+      expect(result).to eq([])
+    end
+  end
+end

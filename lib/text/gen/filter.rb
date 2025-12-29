@@ -21,7 +21,7 @@ module Text
               result
             when "meta"
               result = Result.from(text: result.text, type: :function, result:)
-              result.meta_kv(filter["key"], filter["value"])
+              result.merge_kv(filter["key"], filter["value"])
               result
             end
           end

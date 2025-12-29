@@ -72,6 +72,19 @@ module Text
             s.merge_meta(result.meta)
           end
         end
+
+        def merge(results, separator, meta = {}, type: :sequence)
+          new(
+            text: results.map(&:text).join(separator),
+            type: type,
+            value: results.sum(&:value),
+            multiplier: results.reduce(1) { |acc, r| acc * r.multiplier }
+          ).tap do |result|
+            result.components.append(*results)
+            result.merge_all_meta(results)
+            result.merge_meta(meta)
+          end
+        end
       end
     end
   end
