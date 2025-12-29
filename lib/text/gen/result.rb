@@ -5,7 +5,7 @@ module Text
     # Result stores the generated text, value and metadata and context about
     # how it was created
     class Result
-      attr_reader :text, :type, :key, :value, :multiplier, :meta, :component
+      attr_reader :text, :type, :value, :multiplier, :meta, :components
 
       def initialize(text:, type:, value: 0, multiplier: 1)
         @text = text
@@ -14,6 +14,17 @@ module Text
         @multiplier = [1, (multiplier || 1).to_i].max
         @meta = {}
         @components = []
+      end
+
+      def to_h
+        {
+          text:,
+          type:,
+          value:,
+          multiplier:,
+          meta:,
+          components: components.map(&:to_h)
+        }
       end
 
       def merge_all_meta(results)
@@ -29,10 +40,33 @@ module Text
       def merge_kv(key, val)
         key = key.to_s.downcase
         arr = val.is_a?(Array) ? val : Array(val)
-        if meta.key?(key)
-          meta[key] += arr
+        meta[key] = meta.key?(key) ? (meta[key] + arr).uniq : arr
+      end
+
+      def clear_meta(key, val)
+        if key == "*" && val == "*"
+          @meta = {}
+        elsif key == "*"
+          @meta.each_value { |v| v.delete(val) }
+        elsif val == "*"
+          @meta.delete(key)
         else
-          meta[key] = arr
+          @meta[key]&.delete(val)
+        end
+      end
+
+      def to_s
+        @text
+      end
+
+      class << self
+        def from(text:, type:, result:, value: nil, multiplier: nil)
+          value ||= result.value
+          multiplier ||= result.multiplier
+          new(text:, type:, value:, multiplier:).tap do |s|
+            s.components.append(result)
+            s.merge_meta(result.meta)
+          end
         end
       end
     end

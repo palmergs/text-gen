@@ -1,14 +1,18 @@
 # frozen_string_literal: true
 
+require "dice_nom_shim"
+require "json"
+
 module Text
   module Gen
     # Runner generastes resuls from the builder that is found with the given key.
     class Runner
-      attr_reader :key, :lookup, :store, :max_attempts, :max_recursion
+      attr_reader :key, :locale, :lookup, :store, :max_attempts, :max_recursion
 
       def initialize(
         key:,
         lookup:,
+        locale: nil,
         unique: false,
         max_recursion: 10,
         max_attempts: 10,
@@ -16,6 +20,7 @@ module Text
       )
         @key = key.to_s.downcase
         @lookup = lookup
+        @locale = locale
         @store = Store.new
         @unique = unique
         @request_filters = request_filters
@@ -41,6 +46,7 @@ module Text
 
             hsh[k.to_s.downcase] << v
           end
+          hsh
         end
       end
 
@@ -49,7 +55,7 @@ module Text
         results = unique? ? {} : []
         attempts = max_attempts * count # max_attempts per result
         while results.size < count
-          result = run_builder(builder, @request_filters, 0)
+          result = run_builder(key, builder, @request_filters, 0)
           if result
             if unique?
               results[result.text] = result
@@ -67,65 +73,50 @@ module Text
 
       def fetch_builder(key)
         builder = store.find(key) || lookup.call(key)
-        store.add(builder)
+        store.add(key, builder)
         builder
       end
 
       # A builder is hash with a key field, items, fitlers, and meta
-      def run_builder(builder, filters, depth)
+      def run_builder(key, builder, filters, depth)
         depth += 1
-        raise MaxRecursionError if depth > max_depth
-
-        current_meta = request_meta + builder["meta"]
-        return Result.new(text: alts[builder["key"]], type: :alt, meta: current_meta) if alts.key?(builder["key"])
+        raise MaxRecursionError if depth > max_recursion
+        return Result.new(text: alts[key], type: :alt, meta: builder["meta"]) if alts.key?(builder["key"])
 
         current_filters = filters + builder["filters"]
-        current_items = filter_select(builder["items"], current_filters)
-        current_items = filter_reject(current_items, current_filters)
+        current_items = Filter.filter_select(builder["items"], current_filters)
+        current_items = Filter.filter_reject(current_items, current_filters)
         raise FilterError if current_items.empty?
 
-        result = run_items(builder["strategy"], current_items, current_filters, depth)
-        result.merge_meta(current_meta)
-        result = apply_result_filters(result, item["filters"])
-        return unless result
-
-        apply_result_function(result, item["filters"])
+        result = run_items(builder["strategy"], current_items, current_filters, builder["meta"], depth)
+        result.merge_meta(builder["meta"])
+        result = apply_result_function(result, current_filters)
+        apply_result_filters(result, current_filters)
       end
 
-      def run_items(strategy, items, filters, depth)
+      def run_items(strategy, items, filters, meta, depth)
         case strategy
         when "sequence"
-          run_item_sequence(items, filters, depth)
+          run_item_sequence(items, filters, meta, depth)
         when "weighted"
-          run_weighted_items(items, depth)
+          run_weighted_items(items, meta, depth)
         else
-          run_random_item(items, depth)
+          run_random_item(items, meta, depth)
         end
       end
 
-      def run_random_item(items, depth)
-        run_item(items.sample, depth)
-      end
-
-      def run_item_sequence(items, filters, depth)
-        results = items.map { |item| run_item(item, depth) }
-        merge_results(results, filters, type: :sequence)
-      end
-
-      def merge_results(results, filters, type: :sequence)
-        sep = Filter.separator(filters)
-        result = Result.new(
-          text: results.map(&:text).join(sep),
-          type:,
-          value: results.sum(&:value),
-          multiplier: results.reduce(1) { |acc, r| acc * r.multiplier }
-        )
-        result.components += results
-        result.merge_all_meta(results)
+      def run_random_item(items, meta, depth)
+        result = run_item(items.sample, depth)
+        result.merge_meta(meta)
         result
       end
 
-      def run_weighted_items(items, depth)
+      def run_item_sequence(items, filters, meta, depth)
+        results = items.map { |item| run_item(item, depth) }
+        merge_results(results, filters, meta, type: :sequence)
+      end
+
+      def run_weighted_items(items, meta, depth)
         total_weight = items.sum { |item| item.fetch("weight", 1).to_i }
         rand_weight = rand(total_weight)
         current_weight = 0
@@ -133,17 +124,34 @@ module Text
           current_weight += item["weight"]
           current_weight > rand_weight
         end
-        run_item(item, depth)
+        result = run_item(item, depth)
+        result.merge_meta(meta)
+        result
+      end
+
+      def merge_results(results, filters, meta = {}, type: :sequence)
+        sep = Filter.separator(filters)
+        result = Result.new(
+          text: results.map(&:text).join(sep),
+          type:,
+          value: results.sum(&:value),
+          multiplier: results.reduce(1) { |acc, r| acc * r.multiplier }
+        )
+        result.components.append(*results)
+        result.merge_all_meta(results)
+        result.merge_meta(meta)
+        result
       end
 
       def run_item(item, depth)
-        results = item["segments"].map { |seg| run_segment(seg, depth) }
-        result = merge_results(results)
-        result.merge_meta(item["meta"])
-        result = apply_result_filters(result, item["filters"])
-        return unless result
+        text = Filter.replace_locale(item["meta"], locale)
+        return Result.new(text:, type: :locale, value: item["value"], multiplier: item["multiplier"]) if text
 
-        apply_result_function(result, item["filters"])
+        results = item["segments"].map { |seg| run_segment(seg, depth) }
+        result = merge_results(results, item["filters"])
+        result.merge_meta(item["meta"])
+        result = apply_result_function(result, item["filters"])
+        apply_result_filters(result, item["filters"])
       end
 
       def run_segment(seg, depth)
@@ -155,7 +163,7 @@ module Text
         when "reference"
           run_reference_segment(seg, depth)
         else
-          Result.new(text: seg["text"], value: seg["value"])
+          Result.new(text: seg["text"], value: seg["value"], type: :constant)
         end
       end
 
@@ -172,46 +180,18 @@ module Text
       end
 
       def run_reference_segment(seg, depth)
-        run_builder(fetch_builder(seg["text"]), seg.fetch("filters", []), depth)
+        key = seg["text"]
+        run_builder(key, fetch_builder(key), seg.fetch("filters", []), depth)
       end
 
       def apply_result_filters(result, filters)
+        result = Filter.result_select(result, filters)
+        result = Filter.result_reject(result, filters) if result
         result
       end
 
       def apply_result_function(result, filters)
-        result
-      end
-
-      def merge_meta(lhs, rhs)
-        tmp = lhs.dup
-        rhs.each do |k, v|
-          v = v.is_a?(Array) ? v : Array(v)
-          if tmp.key?(k)
-            tmp[k] += v
-          else
-            tmp[k] = v
-          end
-        end
-        tmp
-      end
-
-      def filter_select(items, filters)
-        select_filters = filters.select { |f| f["type"] == "select" }
-        return items if select_filters.empty?
-
-        items.select do |item|
-          select_filters.any? { |f| Filter.pass_select?(item["meta"], f["key"], f["value"]) }
-        end
-      end
-
-      def filter_reject?(items, filters)
-        reject_filters = filters.select { |f| f["type"] == "reject" }
-        return items if reject_filters.empty?
-
-        items.select do |item|
-          reject_filters.all? { |f| Filter.pass_reject?(item["meta"], f["key"], f["value"]) }
-        end
+        Filter.functions(result, filters)
       end
 
       def to_h
@@ -227,8 +207,7 @@ module Text
         def from_hash(hash)
           runner = Runner.new(
             key: hash["key"],
-            request_filters: hash.fetch("request_filters", []),
-            request_meta: hash.fetch("request_meta", {})
+            request_filters: hash.fetch("request_filters", [])
           )
 
           hash.fetch("store", {}).each do |k, b|

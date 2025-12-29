@@ -2,6 +2,78 @@ module Text
   module Gen
     class Filter
       class << self
+        def functions(result, filters)
+          return result if filters.nil? || filters.empty?
+
+          filters.each do |filter|
+            case filter["type"]
+            when "capitalize"
+              result = Result.from(text: result.text.capitalize, type: :function, result:)
+            when "downcase"
+              result = Result.from(text: result.text.downcase, type: :function, result:)
+            when "upcase"
+              result = Result.from(text: result.text.upcase, type: :function, result:)
+            when "titleize"
+              result = Result.from(text: Titleizer.titleize(result.text), type: :function, result:)
+            when "clear"
+              result = Result.from(text: result.text, type: :function, result:)
+              result.clear_meta(filter["key"], filter["value"])
+              result
+            when "meta"
+              result = Result.from(text: result.text, type: :function, result:)
+              result.meta_kv(filter["key"], filter["value"])
+              result
+            end
+          end
+
+          result
+        end
+
+        def filter_select(items, filters)
+          select_filters = filters_by_type(filters, "select")
+          return items if select_filters.empty?
+
+          items.select do |item|
+            select_filters.any? { |f| pass_select?(item["meta"], f["key"], f["value"]) }
+          end
+        end
+
+        def filter_reject(items, filters)
+          reject_filters = filters_by_type(filters, "reject")
+          return items if reject_filters.empty?
+
+          items.select do |item|
+            reject_filters.all? { |f| pass_reject?(item["meta"], f["key"], f["value"]) }
+          end
+        end
+
+        def result_select(result, filters)
+          match_filters = filters_by_type(filters, "match")
+          return result if match_filters.empty?
+          return result if match_filters.any? { |f| pass_select?(result.meta, f["key"], f["value"]) }
+
+          nil
+        end
+
+        def result_reject(result, filters)
+          exclude_filters = filters_by_type(filters, "exclude")
+          return result if exclude_filters.empty?
+          return result if exclude_fitlers.all? { |f| pass_reject?(result.meta, f["key"], f["value"]) }
+
+          nil
+        end
+
+        # Replace locale is used on an item; if the item is selected and has
+        # associated meta value of "locale" and the request is using that locale value
+        # then replace the item text with the value of the meta. If there is
+        # more than one value, select at random.
+        def replace_locale(meta, locale)
+          return if locale.nil?
+          return if meta.empty?
+
+          meta[locale.downcase]&.sample
+        end
+
         def pass_select?(meta, key, value)
           return true if value == "*" && meta.key?(key)
           return true if key == "*" && meta.values.any? { |arr| arr.include?(value) }
@@ -17,11 +89,11 @@ module Text
         end
 
         def separator(filters)
-          filter = filters.find { |filter| filter["type"] == "separator" }
-          return "" unless filter
-          return filter["value"] if filter["key"] == "string"
+          separator_filter = filter_by_type(filters, "separator")
+          return "" unless separator_filter
+          return separator_filter["value"] if separator_filter["key"] == "string"
 
-          case filter["key"]
+          case separator_filter["key"]
           when "tab"
             "\t"
           when "space"
@@ -31,6 +103,20 @@ module Text
           else
             ""
           end
+        end
+
+        def filter_by_type(filters, type)
+          return if filters.nil?
+          return if filters.empty?
+
+          filters.find { |f| f["type"] == type }
+        end
+
+        def filters_by_type(filters, type)
+          return [] if filters.nil?
+          return filters if filters.empty?
+
+          filters.select { |f| f["type"] == type }
         end
       end
     end
