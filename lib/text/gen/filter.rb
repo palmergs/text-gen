@@ -58,7 +58,7 @@ module Text
         def result_reject(result, filters)
           exclude_filters = filters_by_type(filters, "exclude")
           return result if exclude_filters.empty?
-          return result if exclude_fitlers.all? { |f| pass_reject?(result.meta, f["key"], f["value"]) }
+          return result if exclude_filters.all? { |f| pass_reject?(result.meta, f["key"], f["value"]) }
 
           nil
         end
@@ -69,7 +69,7 @@ module Text
         # more than one value, select at random.
         def replace_locale(meta, locale)
           return if locale.nil?
-          return if meta.empty?
+          return if meta.nil? || meta.empty?
 
           meta[locale.downcase]&.sample
         end

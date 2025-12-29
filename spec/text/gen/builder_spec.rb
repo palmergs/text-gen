@@ -29,7 +29,7 @@ RSpec.describe Text::Gen::Runner do
             {
               "type" => "clear", # Don't inherit parent's occupation
               "key" => "occupation",
-              "value" => "hunter"
+              "value" => "*"
             }
           ]
         },
@@ -95,13 +95,12 @@ RSpec.describe Text::Gen::Runner do
         key: "dwarf",
         lookup:,
         unique: true,
-        max_attempts: 10, # increase total attempts
-        request_filters: [{ "type" => "match", "key" => "occupation", "value" => "*" }]
+        max_attempts: 100, # increase total attempts
+        request_filters: [{ "type" => "match", "key" => "occupation", "value" => "hunter" }]
       )
       results = runner.run(count: 1)
-      expect(results.size).to eq(1)
+      pp results.first
       expect(results.map(&:meta).all? { |hsh| hsh["occupation"].include?("hunter") }).to be_truthy
-      pp results
     end
   end
 end

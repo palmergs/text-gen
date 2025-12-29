@@ -28,19 +28,23 @@ module Text
       end
 
       def merge_all_meta(results)
+        return unless results
+
         results.each do |r|
           r.meta.each { |k, v| merge_kv(k, v) }
         end
       end
 
       def merge_meta(hsh)
+        return unless hsh
+
         hsh.each { |k, v| merge_kv(k, v) }
       end
 
       def merge_kv(key, val)
         key = key.to_s.downcase
         arr = val.is_a?(Array) ? val : Array(val)
-        meta[key] = meta.key?(key) ? (meta[key] + arr).uniq : arr
+        meta[key] = meta.key?(key) ? (meta[key] + arr).uniq : arr.dup
       end
 
       def clear_meta(key, val)

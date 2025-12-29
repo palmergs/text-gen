@@ -77,13 +77,13 @@ module Text
         builder
       end
 
-      # A builder is hash with a key field, items, fitlers, and meta
+      # A builder is hash with a key field, items, filters, and meta
       def run_builder(key, builder, filters, depth)
         depth += 1
         raise MaxRecursionError if depth > max_recursion
         return Result.new(text: alts[key], type: :alt, meta: builder["meta"]) if alts.key?(builder["key"])
 
-        current_filters = filters + builder["filters"]
+        current_filters = builder.key?("filters") ? builder["filters"] + filters : filters
         current_items = Filter.filter_select(builder["items"], current_filters)
         current_items = Filter.filter_reject(current_items, current_filters)
         raise FilterError if current_items.empty?
@@ -97,7 +97,8 @@ module Text
       def run_items(strategy, items, filters, meta, depth)
         case strategy
         when "sequence"
-          run_item_sequence(items, filters, meta, depth)
+          sep = Filter.separator(filters)
+          run_item_sequence(items, sep, meta, depth)
         when "weighted"
           run_weighted_items(items, meta, depth)
         else
@@ -129,8 +130,7 @@ module Text
         result
       end
 
-      def merge_results(results, filters, meta = {}, type: :sequence)
-        sep = Filter.separator(filters)
+      def merge_results(results, sep, meta = {}, type: :sequence)
         result = Result.new(
           text: results.map(&:text).join(sep),
           type:,
@@ -148,7 +148,8 @@ module Text
         return Result.new(text:, type: :locale, value: item["value"], multiplier: item["multiplier"]) if text
 
         results = item["segments"].map { |seg| run_segment(seg, depth) }
-        result = merge_results(results, item["filters"])
+        sep = Filter.separator(item["filters"])
+        result = merge_results(results, sep)
         result.merge_meta(item["meta"])
         result = apply_result_function(result, item["filters"])
         apply_result_filters(result, item["filters"])
