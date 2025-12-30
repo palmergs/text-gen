@@ -13,3 +13,6 @@
 # Don't enforce ruby version
 .ruby-version
 .ruby-gemset
+
+# Don't check in built gems
+*.gem
