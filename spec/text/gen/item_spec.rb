@@ -1,7 +1,7 @@
 RSpec.describe Text::Gen::Runner do
   describe "item" do
     let(:lookup) { ->(key) { puts(key) } }
-    let(:runner) { Text::Gen::Runner.new(key: "test", lookup:, locale: "klingon") }
+    let(:runner) { Text::Gen::Runner.new(key: "test", lookup:) }
     let(:item) do
       {
         "segments" => [
@@ -21,6 +21,7 @@ RSpec.describe Text::Gen::Runner do
     end
 
     it "can generate a result with a locale" do
+      runner.locale = "klingon"
       item["meta"]["klingon"] = ["vIghro'"]
       result = runner.run_item(item, 0)
       expect(result.text).to eq("vIghro'")

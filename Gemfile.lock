@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    text-gen (0.1.0)
+    text-gen (0.2.0)
       dice_nom_shim (~> 0.5.0)
 
 GEM

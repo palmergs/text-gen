@@ -1,6 +1,7 @@
 module Text
   module Gen
     class Filter
+      SEPARATORS = { "tab" => "\t", "newline" => "\n", "space" => " " }.freeze
       class << self
         def functions(result, filters)
           return result if filters.nil? || filters.empty?
@@ -63,6 +64,31 @@ module Text
           nil
         end
 
+        # Create a builder that always returns a constant value
+        def constant_builder(key, str)
+          {
+            "key" => key,
+            "items" => [
+              {
+                "segments" => [
+                  {
+                    "type" => "constant",
+                    "text" => str,
+                    "meta" => {},
+                    "filters" => []
+                  }
+                ],
+                "value" => 0,
+                "multiplier" => 1,
+                "filters" => [],
+                "meta" => {}
+              }
+            ],
+            "meta" => {},
+            "filters" => []
+          }
+        end
+
         # Replace locale is used on an item; if the item is selected and has
         # associated meta value of "locale" and the request is using that locale value
         # then replace the item text with the value of the meta. If there is
@@ -93,16 +119,7 @@ module Text
           return "" unless separator_filter
           return separator_filter["value"] if separator_filter["key"] == "string"
 
-          case separator_filter["key"]
-          when "tab"
-            "\t"
-          when "space"
-            " "
-          when "newline"
-            "\n"
-          else
-            ""
-          end
+          SEPARATORS.fetch(separator_filter["key"], "")
         end
 
         def filter_by_type(filters, type)

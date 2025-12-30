@@ -5,101 +5,33 @@ require "json"
 
 module Text
   module Gen
-    # ResultAccumulator handles accumulating results with attempt tracking
-    class ResultAccumulator
-      class << self
-        def accumulate(unique:, count:, max_attempts:, &block)
-          new(unique: unique, count: count, max_attempts: max_attempts).accumulate(&block)
-        end
-      end
-
-      def initialize(unique:, count:, max_attempts:)
-        @unique = unique
-        @count = count
-        @max_attempts = max_attempts
-        @results = unique ? {} : []
-        @attempts = max_attempts * count
-      end
-
-      def accumulate(&block)
-        while @results.size < @count
-          result = block.call
-          add_result(result) if result
-
-          @attempts -= 1
-          raise MaxAttemptsError if @attempts.zero?
-        end
-
-        @results.map { |_, v| v }
-      end
-
-      private
-
-      def add_result(result)
-        if @unique
-          @results[result.text] = result
-        else
-          @results << [result.text, result]
-        end
-      end
-    end
-
-    # AltLookup handles alternative filter lookups
-    class AltLookup
-      def initialize(request_filters)
-        @filters = {}
-        populate(request_filters)
-      end
-
-      def key?(key)
-        @filters.key?(key)
-      end
-
-      def [](key)
-        @filters[key]
-      end
-
-      private
-
-      def populate(request_filters)
-        request_filters.each do |f|
-          next unless f["type"] == "alt"
-
-          k = f["key"]
-          v = f["value"]
-          raise FilterError, "Invalid alt filter" if k.nil? || v.nil? || k.empty?
-
-          (@filters[k.to_s.downcase] ||= []) << v
-        end
-      end
-    end
-
     # Runner generates results from the builder that is found with the given key.
     class Runner
-      attr_reader :key, :locale, :lookup, :store, :max_attempts, :max_recursion
+      attr_reader :key, :lookup, :max_attempts, :max_recursion
+      attr_accessor :unique, :locale, :store
 
-      def initialize(
-        key:,
-        lookup:,
-        locale: nil,
-        unique: false,
-        max_recursion: 10,
-        max_attempts: 10,
-        request_filters: []
-      )
+      def initialize(key:, lookup:, max_recursion: 10, max_attempts: 10, request_filters: [])
         @key = key.to_s.downcase
         @lookup = lookup
-        @locale = locale
+        @locale = nil
         @store = Store.new
-        @unique = unique
+        @unique = false
         @request_filters = request_filters
         @max_attempts = max_attempts
         @max_recursion = max_recursion
-        @alt_lookup = AltLookup.new(request_filters)
+        populate_replace
       end
 
       def unique?
         @unique
+      end
+
+      # A filter of type "replace:key:value" creates a temporary builder
+      # that always returns the given value.
+      def populate_replace
+        @request_filters.each do |f|
+          store.add(f["key"], Filter.constant_builder(f["key"], f["value"])) if f["type"] == "replace"
+        end
       end
 
       def run(count: 1)
@@ -111,8 +43,8 @@ module Text
       end
 
       def fetch_builder(key)
-        builder = store.find(key) || lookup.call(key)
-        store.add(key, builder)
+        builder = @store.find(key) || lookup.call(key)
+        @store.add(key, builder)
         builder
       end
 
@@ -120,9 +52,6 @@ module Text
       def run_builder(key, builder, filters, depth)
         depth += 1
         raise MaxRecursionError if depth > max_recursion
-
-        alt_result = alt_result_for(key, builder)
-        return alt_result if alt_result
 
         current_filters = merge_filters(builder, filters)
         current_items = apply_item_filters(builder["items"], current_filters)
@@ -231,12 +160,6 @@ module Text
         raise FilterError if items.empty?
 
         items
-      end
-
-      def alt_result_for(key, builder)
-        return nil unless @alt_lookup.key?(builder["key"])
-
-        Result.new(text: @alt_lookup[key], type: :alt, meta: builder["meta"])
       end
 
       def locale_result_for(item)

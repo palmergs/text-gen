@@ -84,7 +84,8 @@ RSpec.describe Text::Gen::Runner do
     end
 
     it "can generate unique items" do
-      runner = Text::Gen::Runner.new(key: "dwarf", lookup:, unique: true)
+      runner = Text::Gen::Runner.new(key: "dwarf", lookup:)
+      runner.unique = true
       results = runner.run(count: 10)
       expect(results.map(&:to_s)).to eq(results.map(&:to_s).uniq)
       pp results.map(&:to_s)
@@ -94,10 +95,10 @@ RSpec.describe Text::Gen::Runner do
       runner = Text::Gen::Runner.new(
         key: "dwarf",
         lookup:,
-        unique: true,
         max_attempts: 100, # increase total attempts
         request_filters: [{ "type" => "match", "key" => "occupation", "value" => "hunter" }]
       )
+      runner.unique = true
       results = runner.run(count: 1)
       pp results.first
       expect(results.map(&:meta).all? { |hsh| hsh["occupation"].include?("hunter") }).to be_truthy

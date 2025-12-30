@@ -6,6 +6,7 @@ require_relative "gen/lookup_error"
 require_relative "gen/max_attempts_error"
 require_relative "gen/max_recursion_error"
 
+require_relative "gen/result_accumulator"
 require_relative "gen/titleizer"
 require_relative "gen/result"
 require_relative "gen/filter"
