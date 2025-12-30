@@ -270,4 +270,67 @@ RSpec.describe Text::Gen::Filter do
       expect(result).to eq([])
     end
   end
+
+  describe ".constant_builder" do
+    it "creates a builder with multiple segments parsed from a string" do
+      # Create a builder with a string containing constant text and references
+      builder = described_class.constant_builder("greeting", "Hello [name], welcome to [place]!")
+
+      # Verify the builder structure
+      expect(builder["key"]).to eq("greeting")
+      expect(builder["items"].length).to eq(1)
+
+      # Verify segments were parsed correctly (should have 5 segments total)
+      segments = builder["items"][0]["segments"]
+      expect(segments.length).to eq(5)
+
+      # Check segment types
+      expect(segments[0]["type"]).to eq("constant")
+      expect(segments[0]["text"]).to eq("Hello ")
+
+      expect(segments[1]["type"]).to eq("reference")
+      expect(segments[1]["text"]).to eq("name")
+
+      expect(segments[2]["type"]).to eq("constant")
+      expect(segments[2]["text"]).to eq(", welcome to ")
+
+      expect(segments[3]["type"]).to eq("reference")
+      expect(segments[3]["text"]).to eq("place")
+
+      expect(segments[4]["type"]).to eq("constant")
+      expect(segments[4]["text"]).to eq("!")
+    end
+
+    it "can be used with runner to generate results from multiple segments" do
+      # Set up a lookup that provides builders for referenced keys
+      lookup = lambda do |key|
+        case key
+        when "name"
+          {
+            "key" => "name",
+            "items" => [{ "segments" => [{ "type" => "constant", "text" => "Alice" }], "meta" => {} }],
+            "meta" => {},
+            "filters" => []
+          }
+        when "place"
+          {
+            "key" => "place",
+            "items" => [{ "segments" => [{ "type" => "constant", "text" => "Wonderland" }], "meta" => {} }],
+            "meta" => {},
+            "filters" => []
+          }
+        end
+      end
+
+      # Create a runner and add the constant builder to its store
+      runner = Text::Gen::Runner.new(key: "greeting", lookup: lookup)
+      builder = described_class.constant_builder("greeting", "Hello [name], welcome to [place]!")
+      runner.store.add("greeting", builder)
+
+      # Run the builder and verify it resolves all segments
+      results = runner.run(count: 1)
+      expect(results.length).to eq(1)
+      expect(results[0].text).to eq("Hello Alice, welcome to Wonderland!")
+    end
+  end
 end

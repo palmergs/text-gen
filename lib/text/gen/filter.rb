@@ -66,18 +66,13 @@ module Text
 
         # Create a builder that always returns a constant value
         def constant_builder(key, str)
+          # TODO: the string should be parsed into segments
+          segments = Segment::Parser.parse(str)
           {
             "key" => key,
             "items" => [
               {
-                "segments" => [
-                  {
-                    "type" => "constant",
-                    "text" => str,
-                    "meta" => {},
-                    "filters" => []
-                  }
-                ],
+                "segments" => segments,
                 "value" => 0,
                 "multiplier" => 1,
                 "filters" => [],

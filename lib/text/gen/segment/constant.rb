@@ -1,0 +1,20 @@
+module Text
+  module Gen
+    module Segment
+      class Constant
+        TEXT = /(?:(?:\\\[)|(?:\\\])|[^\[\]])+/
+        class << self
+          def scan(scanner)
+            str = scanner.scan(TEXT)
+            return unless str
+
+            {
+              "type" => "constant",
+              "text" => str
+            }
+          end
+        end
+      end
+    end
+  end
+end
