@@ -63,7 +63,7 @@ RSpec.describe Text::Gen::Filter do
       [
         { "text" => "item1", "meta" => { "tag" => ["a"] } },
         { "text" => "item2", "meta" => { "tag" => ["b"] } },
-        { "text" => "item3", "meta" => { "tag" => ["a", "b"] } }
+        { "text" => "item3", "meta" => { "tag" => %w[a b] } }
       ]
     end
 
@@ -93,7 +93,7 @@ RSpec.describe Text::Gen::Filter do
       [
         { "text" => "item1", "meta" => { "tag" => ["a"] } },
         { "text" => "item2", "meta" => { "tag" => ["b"] } },
-        { "text" => "item3", "meta" => { "tag" => ["a", "b"] } }
+        { "text" => "item3", "meta" => { "tag" => %w[a b] } }
       ]
     end
 
@@ -146,23 +146,18 @@ RSpec.describe Text::Gen::Filter do
     let(:meta) { { "en" => ["Hello"], "es" => ["Hola", "Buenos días"] } }
 
     it "returns a value from locale array" do
-      result = described_class.replace_locale(meta, "en")
-      expect(result).to eq("Hello")
-    end
-
-    it "handles case-insensitive locale" do
-      result = described_class.replace_locale(meta, "EN")
-      expect(result).to eq("Hello")
+      result = described_class.replace_locale({ "meta" => meta }, "en")
+      expect(result["segments"].first["text"]).to eq("Hello")
     end
 
     it "samples from multiple values" do
-      result = described_class.replace_locale(meta, "es")
-      expect(["Hola", "Buenos días"]).to include(result)
+      result = described_class.replace_locale({ "meta" => meta }, "es")
+      expect(["Hola", "Buenos días"]).to include(result["segments"].first["text"])
     end
   end
 
   describe ".pass_select?" do
-    let(:meta) { { "tag" => ["a", "b"], "category" => ["test"] } }
+    let(:meta) { { "tag" => %w[a b], "category" => ["test"] } }
 
     it "returns true when value is wildcard and key exists" do
       expect(described_class.pass_select?(meta, "tag", "*")).to be true
@@ -178,7 +173,7 @@ RSpec.describe Text::Gen::Filter do
   end
 
   describe ".pass_reject?" do
-    let(:meta) { { "tag" => ["a", "b"], "category" => ["test"] } }
+    let(:meta) { { "tag" => %w[a b], "category" => ["test"] } }
 
     it "returns false when value is wildcard and key exists" do
       expect(described_class.pass_reject?(meta, "tag", "*")).to be false

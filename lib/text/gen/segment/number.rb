@@ -10,7 +10,9 @@ module Text
 
             {
               "type" => "constant",
-              "text" => str
+              "text" => str,
+              "value" => 0,
+              "multiplier" => Integer(str)
             }
           end
         end

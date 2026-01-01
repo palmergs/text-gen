@@ -65,8 +65,7 @@ module Text
       def run_items(strategy, items, filters, meta, depth)
         case strategy
         when "sequence"
-          sep = Filter.separator(filters)
-          run_item_sequence(items, sep, meta, depth)
+          run_item_sequence(items, filters, meta, depth)
         when "weighted"
           run_weighted_items(items, meta, depth)
         else
@@ -82,7 +81,7 @@ module Text
 
       def run_item_sequence(items, filters, meta, depth)
         results = items.map { |item| run_item(item, depth) }
-        Result.merge(results, filters, meta, type: :sequence)
+        Result.merge(results, filters:, meta:, type: :sequence)
       end
 
       def run_weighted_items(items, meta, depth)
@@ -99,13 +98,15 @@ module Text
       end
 
       def run_item(item, depth)
-        locale_result = locale_result_for(item)
-        return locale_result if locale_result
+        locale_item = Filter.replace_locale(item, locale)
+        item = locale_item if locale_item
 
         results = item["segments"].map { |seg| run_segment(seg, depth) }
-        sep = Filter.separator(item["filters"])
-        result = Result.merge(results, sep)
-        result.merge_meta(item["meta"])
+        result = Result.merge(results,
+                              value: item["value"],
+                              multiplier: item["multiplier"],
+                              filters: item["filters"],
+                              meta: item["meta"])
         result = apply_result_function(result, item["filters"])
         apply_result_filters(result, item["filters"])
       end
@@ -132,7 +133,7 @@ module Text
 
       def run_number_segment(seg)
         num = seg["text"].to_i
-        Result.new(text: num.to_s, value: num, type: :number)
+        Result.new(text: num.to_s, multiplier: num, type: :number)
       end
 
       def run_reference_segment(seg, depth)
@@ -160,13 +161,6 @@ module Text
         raise FilterError if items.empty?
 
         items
-      end
-
-      def locale_result_for(item)
-        text = Filter.replace_locale(item["meta"], locale)
-        return nil unless text
-
-        Result.new(text:, type: :locale, value: item["value"], multiplier: item["multiplier"])
       end
 
       def to_h

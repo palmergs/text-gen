@@ -66,33 +66,47 @@ module Text
 
         # Create a builder that always returns a constant value
         def constant_builder(key, str)
-          # TODO: the string should be parsed into segments
-          segments = Segment::Parser.parse(str)
           {
             "key" => key,
-            "items" => [
-              {
-                "segments" => segments,
-                "value" => 0,
-                "multiplier" => 1,
-                "filters" => [],
-                "meta" => {}
-              }
-            ],
+            "items" => [constant_item(str)],
             "meta" => {},
             "filters" => []
           }
+        end
+
+        def constant_item(str, item = nil)
+          segments = Segment::Parser.parse(str)
+          citem = { "segments" => segments }
+          if item
+            citem["value"] = item["value"] if item["value"]
+            citem["multiplier"] = item["multiplier"] if item["multiplier"]
+            citem["filters"] = item["filters"] if item["filters"]
+            citem["meta"] = item["meta"] if item["meta"]
+          end
+          citem
         end
 
         # Replace locale is used on an item; if the item is selected and has
         # associated meta value of "locale" and the request is using that locale value
         # then replace the item text with the value of the meta. If there is
         # more than one value, select at random.
-        def replace_locale(meta, locale)
+        # Returns a new item with locale text and preserved value/multiplier, or nil
+        def replace_locale(item, locale)
           return if locale.nil?
+          return if item.nil?
+
+          meta = item["meta"]
           return if meta.nil? || meta.empty?
 
-          meta[locale.downcase]&.sample
+          locale_text = meta[locale.downcase]&.sample
+          return unless locale_text
+
+          # Create new item with locale text, preserving value and multiplier
+          # new_item = constant_item(locale_text)
+          # new_item["value"] = item["value"] if item["value"]
+          # new_item["multiplier"] = item["multiplier"] if item["multiplier"]
+          # new_item
+          constant_item(locale_text, item)
         end
 
         def pass_select?(meta, key, value)
@@ -110,6 +124,8 @@ module Text
         end
 
         def separator(filters)
+          return "" unless filters
+
           separator_filter = filter_by_type(filters, "separator")
           return "" unless separator_filter
           return separator_filter["value"] if separator_filter["key"] == "string"

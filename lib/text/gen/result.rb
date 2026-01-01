@@ -73,12 +73,13 @@ module Text
           end
         end
 
-        def merge(results, separator, meta = {}, type: :sequence)
+        def merge(results, value: nil, multiplier: nil, filters: [], meta: {}, type: :sequence)
+          sep = Filter.separator(filters)
           new(
-            text: results.map(&:text).join(separator),
+            text: results.map(&:text).join(sep),
             type: type,
-            value: results.sum(&:value),
-            multiplier: results.reduce(1) { |acc, r| acc * r.multiplier }
+            value: value || results.sum(&:value),
+            multiplier: multiplier || results.reduce(1) { |acc, r| acc * r.multiplier }
           ).tap do |result|
             result.components.append(*results)
             result.merge_all_meta(results)
