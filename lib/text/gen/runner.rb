@@ -55,8 +55,9 @@ module Text
 
         current_filters = merge_filters(builder, filters)
         current_items = apply_item_filters(builder["items"], current_filters)
-
         result = run_items(builder["strategy"], current_items, current_filters, builder["meta"], depth)
+        return unless result
+
         result.merge_meta(builder["meta"])
         result = apply_result_function(result, current_filters)
         apply_result_filters(result, current_filters)
