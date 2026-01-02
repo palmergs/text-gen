@@ -80,7 +80,6 @@ RSpec.describe Text::Gen::Runner do
       expect(results.first.meta.key?("name")).to be_truthy
       expect(results.first.meta.key?("race")).to be_truthy
       pp results.map(&:to_s)
-      pp results.first
     end
 
     it "can generate unique items" do
@@ -100,8 +99,8 @@ RSpec.describe Text::Gen::Runner do
       )
       runner.unique = true
       results = runner.run(count: 1)
-      pp results.first
       expect(results.map(&:meta).all? { |hsh| hsh["occupation"].include?("hunter") }).to be_truthy
+      pp results.map(&:to_s)
     end
   end
 end

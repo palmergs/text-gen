@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe "playing cards" do
+RSpec.describe "Playing Cards" do
   # Helper to convert simple item format to full segment format
   def build_item(segments:, meta: {}, filters: [], value: nil, weight: 1)
     parsed_segments = Text::Gen::Segment::Parser.parse(segments)
@@ -15,7 +15,7 @@ RSpec.describe "playing cards" do
     item = {
       "segments" => parsed_segments,
       "meta" => meta,
-      "filters" => [],
+      "filters" => filters,
       "weight" => weight
     }
     item["value"] = value if value

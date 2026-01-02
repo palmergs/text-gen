@@ -1,0 +1,66 @@
+module Text
+  module Gen
+    module Function
+      class Pluralizer
+        EXCEPTIONS = {
+          "foot" => "feet",
+          "axis" => "axes",
+          "child" => "children",
+          "codex" => "codices",
+          "die" => "dice",
+          "dwarf" => "dwarves",
+          "goose" => "geese",
+          "elf" => "elves",
+          "man" => "men",
+          "ox" => "oxen",
+          "thief" => "thieves",
+          "tooth" => "teeth",
+          "wolf" => "wolves",
+          "woman" => "women"
+        }.freeze
+
+        SINGLE = Set.new(%w[a an the this that my your his her its our their])
+
+        class << self
+          def pluralize(str)
+            return str if str.empty?
+
+            arr = str.split(/\s+/)
+            return str if arr.length < 2
+
+            num = to_num(arr[0])
+            if num && num > 1
+              dc = arr[-1].downcase
+              arr[-1] = exceptions(dc) || others(dc) || ends_with_y(dc) || simple(dc)
+            end
+            arr.join(" ")
+          end
+
+          def to_num(str)
+            return 1 if SINGLE.include?(str.downcase)
+
+            str =~ /\d+/ ? str.to_i : nil
+          end
+
+          def exceptions(str)
+            EXCEPTIONS[str]
+          end
+
+          def others(str)
+            if str.end_with?("s") || str.end_with?("x") || str.end_with?("z") || str.end_with?("ch") || str.end_with?("sh")
+              "#{str}es"
+            end
+          end
+
+          def ends_with_y(str)
+            "#{str[0..-2]}ies" if str.end_with?("y")
+          end
+
+          def simple(str)
+            "#{str}s"
+          end
+        end
+      end
+    end
+  end
+end

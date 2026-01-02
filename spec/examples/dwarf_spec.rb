@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe "dwarves" do
+RSpec.describe "Generate Tolkeinesque Dwarf Names" do
   # Helper to convert simple item format to full segment format
   def build_item(segments:, meta: {}, filters: [], value: nil, weight: 1)
     item = {
@@ -127,7 +127,6 @@ RSpec.describe "dwarves" do
     runner = Text::Gen::Runner.new(key: "dwarf-name", lookup:)
     results = runner.run(count: 10)
     puts results.map(&:text).join("\n")
-    puts results.first.meta
   end
 
   it "can generate a dwarf name for a known parent" do
@@ -138,6 +137,5 @@ RSpec.describe "dwarves" do
     )
     results = runner.run(count: 5)
     puts results.map(&:text).join("\n")
-    puts results.first.meta
   end
 end

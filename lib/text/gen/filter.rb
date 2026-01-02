@@ -15,7 +15,9 @@ module Text
             when "upcase"
               result = Result.from(text: result.text.upcase, type: :function, result:)
             when "titleize"
-              result = Result.from(text: Titleizer.titleize(result.text), type: :function, result:)
+              result = Result.from(text: Function::Titleizer.titleize(result.text), type: :function, result:)
+            when "pluralize"
+              result = Result.from(text: Function::Pluralizer.pluralize(result.text), type: :function, result:)
             when "clear"
               result = Result.from(text: result.text, type: :function, result:)
               result.clear_meta(filter["key"], filter["value"])

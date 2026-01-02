@@ -49,7 +49,7 @@ module Text
       end
 
       # A builder is hash with a key field, items, filters, and meta
-      def run_builder(key, builder, filters, depth)
+      def run_builder(_key, builder, filters, depth)
         depth += 1
         raise MaxRecursionError if depth > max_recursion
 
@@ -69,12 +69,25 @@ module Text
         when "weighted"
           run_weighted_items(items, meta, depth)
         else
-          run_random_item(items, meta, depth)
+          run_random_item(strategy, items, meta, depth)
         end
       end
 
-      def run_random_item(items, meta, depth)
-        result = run_item(items.sample, depth)
+      def random_item(strategy, items)
+        if strategy.nil? || strategy.empty? || strategy == "random"
+          items.sample
+        else
+          total, count = random_from_dice(strategy)
+          total -= count # make the roll 0-indexed
+          items[total]
+        end
+      end
+
+      def run_random_item(strategy, items, meta, depth)
+        item = random_item(strategy, items)
+        return unless item
+
+        result = run_item(item, depth)
         result.merge_meta(meta)
         result
       end
@@ -124,11 +137,17 @@ module Text
         end
       end
 
+      def random_from_dice(text)
+        rolled = DiceNomShim.roll(text)
+        parsed = JSON.parse(rolled).first["lhs"]
+        count = parsed["values"].size
+        total = parsed["total"]
+        [total, count]
+      end
+
       def run_dice_segment(seg)
-        rolled = DiceNomShim.roll(seg["text"])
-        parsed = JSON.parse(rolled)
-        result = parsed[0].dig("lhs", "total")
-        Result.new(text: result.to_s, multiplier: result, type: :dice)
+        total, = random_from_dice(seg["text"])
+        Result.new(text: total.to_s, multiplier: total, type: :dice)
       end
 
       def run_number_segment(seg)
