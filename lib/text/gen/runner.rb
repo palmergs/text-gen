@@ -102,17 +102,17 @@ module Text
         rand_weight = rand(total_weight)
         current_weight = 0
         item = items.find do |item|
-          current_weight += item["weight"]
+          current_weight += item.fetch("weight", 1).to_i
           current_weight > rand_weight
         end
+        return unless item
+
         result = run_item(item, depth)
         result.merge_meta(meta)
         result
       end
 
       def run_item(item, depth)
-        return unless item
-
         locale_item = Filter.replace_locale(item, locale)
         item = locale_item || item
 
