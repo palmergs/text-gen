@@ -111,8 +111,10 @@ module Text
       end
 
       def run_item(item, depth)
+        return unless item
+
         locale_item = Filter.replace_locale(item, locale)
-        item = locale_item if locale_item
+        item = locale_item || item
 
         results = item["segments"].map { |seg| run_segment(seg, depth) }
         result = Result.merge(results,

@@ -12,8 +12,8 @@ module Text
 
       def initialize(unique:, count:, max_attempts:)
         @unique = unique
-        @count = count
-        @max_attempts = max_attempts
+        @count = [count, 1].max
+        @max_attempts = [max_attempts, 1].max
         @results = unique ? {} : []
         @attempts = max_attempts * count
       end
