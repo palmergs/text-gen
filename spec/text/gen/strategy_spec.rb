@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Text::Gen::Runner do
   describe "weighted strategy" do
     let(:weighted) do

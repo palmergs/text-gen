@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Text
   module Gen
     module Function
@@ -10,7 +12,7 @@ module Text
             idx = 0
             len = arr.length
             while idx < len
-              arr[idx] = arr[idx].capitalize if idx == 0 || !SKIP_WORDS.include?(arr[idx])
+              arr[idx] = arr[idx].capitalize if idx.zero? || !SKIP_WORDS.include?(arr[idx])
               idx += 1
             end
             arr.join(" ")

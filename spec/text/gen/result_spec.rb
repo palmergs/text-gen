@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Text::Gen::Result do
   describe "meta" do
     it "can clear meta data" do

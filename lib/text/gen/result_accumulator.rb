@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Text
   module Gen
     # ResultAccumulator handles accumulating results with attempt tracking

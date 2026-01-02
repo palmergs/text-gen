@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Text::Gen::Runner do
   let(:lookup) { ->(key) { puts(key) } }
   let(:runner) { Text::Gen::Runner.new(key: "test", lookup:) }

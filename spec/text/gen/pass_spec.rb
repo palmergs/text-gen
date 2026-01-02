@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 RSpec.describe Text::Gen::Filter do
   let(:meta) do
     {
