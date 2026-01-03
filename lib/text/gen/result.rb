@@ -75,7 +75,7 @@ module Text
 
         def merge(results, value: nil, multiplier: nil, filters: [], meta: {}, type: :sequence)
           sep = Filter.separator(filters)
-          mul = multiplier || results.reduce(1) { |acc, r| acc * r.multiplier }
+          mul = multiplier || results.compact.reduce(1) { |acc, r| acc * r.multiplier }
           val = value || results.sum(&:value)
           new(
             text: results.map(&:text).join(sep),
