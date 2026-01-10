@@ -15,13 +15,16 @@ module Text
           "elf" => "elves",
           "man" => "men",
           "ox" => "oxen",
+          "cactus" => "cacti",
+          "thesis" => "theses",
+          "criterion" => "criteria",
           "thief" => "thieves",
           "tooth" => "teeth",
           "wolf" => "wolves",
           "woman" => "women"
         }.freeze
 
-        SINGLE = Set.new(%w[a an the this that my your his her its our their])
+        SINGLE = Set.new(%w[a an the this his her its my your our that their])
 
         class << self
           def pluralize(str)
@@ -30,10 +33,13 @@ module Text
             arr = str.split(/\s+/)
             return str if arr.length < 2
 
-            num = to_num(arr[0])
+            idx = arr.rindex { |s| to_num(s) }
+            return str if idx.nil? || idx >= arr.length - 1
+
+            num = to_num(arr[idx])
             if num && num > 1
               dc = arr[-1].downcase
-              arr[-1] = exceptions(dc) || others(dc) || ends_with_y(dc) || simple(dc)
+              arr[-1] = exceptions(dc) || single_letter(dc) || others(dc) || ends_with_y(dc) || simple(dc)
             end
             arr.join(" ")
           end
@@ -46,6 +52,12 @@ module Text
 
           def exceptions(str)
             EXCEPTIONS[str]
+          end
+
+          def single_letter(str)
+            if str =~ /[a-zA-Z0-9]/
+              "#{str}'s"
+            end
           end
 
           def others(str)

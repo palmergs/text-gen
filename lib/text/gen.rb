@@ -8,6 +8,7 @@ require_relative "gen/max_recursion_error"
 
 require_relative "gen/function/titleizer"
 require_relative "gen/function/pluralizer"
+require_relative "gen/function/swapper"
 require_relative "gen/result_accumulator"
 require_relative "gen/result"
 require_relative "gen/segment/parser"

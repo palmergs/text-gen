@@ -83,7 +83,7 @@ RSpec.describe Text::Gen::Runner do
     let(:lookup) { ->(key) { attributes if key == "attributes" } }
     let(:runner) { Text::Gen::Runner.new(key: "attributes", lookup:) }
 
-    it "generates a sequnce of values with a selected separator" do
+    it "generates a sequence of values with a selected separator" do
       results = runner.run
       puts results.first.text
     end
