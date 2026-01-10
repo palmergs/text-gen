@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    text-gen (0.4.3)
+    text-gen (0.4.5)
       dice_nom_shim (~> 0.5.0)
 
 GEM
@@ -36,9 +36,9 @@ GEM
     racc (1.8.1)
     rainbow (3.1.1)
     rake (13.3.1)
-    rake-compiler-dock (1.10.0)
-    rb_sys (0.9.123)
-      rake-compiler-dock (= 1.10.0)
+    rake-compiler-dock (1.11.0)
+    rb_sys (0.9.124)
+      rake-compiler-dock (= 1.11.0)
     rdoc (7.0.3)
       erb
       psych (>= 4.0.0)

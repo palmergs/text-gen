@@ -99,11 +99,11 @@ module Text
       end
 
       def run_weighted_items(items, meta, depth)
-        total_weight = items.sum { |item| item.fetch("weight", 1).to_i }
+        total_weight = items.sum { |item| [item.fetch("weight", 1).to_i, 1].max }
         rand_weight = rand(total_weight)
         current_weight = 0
         item = items.find do |item|
-          current_weight += item.fetch("weight", 1).to_i
+          current_weight += [item.fetch("weight", 1).to_i, 1].max
           current_weight > rand_weight
         end
         return unless item
