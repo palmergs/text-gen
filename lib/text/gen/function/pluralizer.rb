@@ -55,7 +55,7 @@ module Text
           end
 
           def single_letter(str)
-            if str =~ /[a-zA-Z0-9]/
+            if str =~ /^[a-zA-Z0-9]$/
               "#{str}'s"
             end
           end

@@ -8,6 +8,8 @@ module Text
           def swap(str, key, val)
             return str if key.nil? || key.empty?
 
+            puts("str=#{str} key=#{key} val=#{val}")
+
             arr = str.split(/\s+/)
             arr = arr.map do |s|
               case key

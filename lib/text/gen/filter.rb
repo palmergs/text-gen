@@ -28,6 +28,10 @@ module Text
               result = Result.from(text: result.text, type: :function, result:)
               result.merge_kv(filter["key"], filter["value"])
               result
+            when "swap"
+              text = Function::Swapper.swap(result.text, filter["key"], filter["value"])
+              result = Result.from(text:, type: :function, result:)
+              result
             end
           end
 

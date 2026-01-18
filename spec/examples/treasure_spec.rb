@@ -101,7 +101,11 @@ RSpec.describe "Example treasure generation", type: :feature do
       items: [
         build_item(segments: "a small silver mirror", weight: 4, value: 80,
                    meta: { "item" => "art-silver-mirror", "material" => "silver" }),
-        build_item(segments: "[2d4-1] silver spoon", weight: 3, value: 40,
+        build_item(segments: "a set of [2d4] silver spoon", weight: 3, value: 80,
+                   filters: [
+                     { "type" => "pluralize" },
+                     { "type" => "swap", "key" => "digit" }
+                   ],
                    meta: { "item" => "art-silver-spoon", "material" => "silver" })
       ]
     )
