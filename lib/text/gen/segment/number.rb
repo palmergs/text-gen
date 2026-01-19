@@ -11,7 +11,7 @@ module Text
             return unless str
 
             {
-              "type" => "constant",
+              "type" => "number",
               "text" => str,
               "value" => 0,
               "multiplier" => Integer(str)

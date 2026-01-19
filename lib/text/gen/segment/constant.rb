@@ -4,7 +4,7 @@ module Text
   module Gen
     module Segment
       class Constant
-        TEXT = /(?:(?:\\\[)|(?:\\\])|[^\[\]])+/
+        TEXT = /(?:(?:\\\[)|(?:\\\])|[^\[\]\d])+/
         class << self
           def scan(scanner)
             str = scanner.scan(TEXT)
