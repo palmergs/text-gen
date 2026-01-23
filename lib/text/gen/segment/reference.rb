@@ -4,7 +4,7 @@ module Text
   module Gen
     module Segment
       class Reference
-        REFERENCE_MATCHER = /\[\s*([a-z0-9-]+(?::[a-z0-9i]+)*)\s*\]/
+        REFERENCE_MATCHER = /\[\s*([a-z0-9-]+(?::[a-z0-9-]+)*)\s*\]/
         class << self
           def scan(scanner)
             str = scanner.scan(REFERENCE_MATCHER)
@@ -13,6 +13,7 @@ module Text
             {
               "type" => "reference",
               "text" => scanner[1],
+              "match" => str,
               "filters" => [],
               "meta" => {}
             }

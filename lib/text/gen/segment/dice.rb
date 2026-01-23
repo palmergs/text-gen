@@ -12,7 +12,8 @@ module Text
 
             {
               "type" => "dice",
-              "text" => scanner[1]
+              "text" => scanner[1],
+              "match" => str
             }
           end
         end

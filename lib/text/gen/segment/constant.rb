@@ -12,7 +12,8 @@ module Text
 
             {
               "type" => "constant",
-              "text" => str
+              "text" => str,
+              "match" => str,
             }
           end
         end
