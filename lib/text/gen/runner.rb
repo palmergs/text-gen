@@ -36,6 +36,7 @@ module Text
 
       def run(count: 1)
         builder = fetch_builder(key)
+        return Array.new(count, error_result("{builder `#{key}` not found}")) unless builder
 
         ResultAccumulator.accumulate(unique: unique?, count: count, max_attempts: max_attempts) do
           run_builder(key, builder, @request_filters, 0)
@@ -56,11 +57,15 @@ module Text
         current_filters = merge_filters(builder, filters)
         current_items = apply_item_filters(builder["items"], current_filters)
         result = run_items(builder["strategy"], current_items, current_filters, builder["meta"], depth)
-        return unless result
+        return error_result("{run items empty}") unless result
 
         result.merge_meta(builder["meta"])
         result = apply_result_function(result, current_filters)
         apply_result_filters(result, current_filters)
+      end
+
+      def error_result(text = "{error}")
+        Result.new(text:, type: :error)
       end
 
       def run_items(strategy, items, filters, meta, depth)
@@ -72,6 +77,8 @@ module Text
         else
           run_random_item(strategy, items, meta, depth)
         end
+      rescue StandardError => e
+        error_result("{#{e.class.name}:#{e.message}}")
       end
 
       def random_item(strategy, items)
@@ -80,14 +87,14 @@ module Text
         else
           total, count = random_from_dice(strategy)
           total -= count # make the roll 0-indexed
+          raise NoItemMatched("roll #{total} exceeds #{items.length}") if total >= items.length
+
           items[total]
         end
       end
 
       def run_random_item(strategy, items, meta, depth)
         item = random_item(strategy, items)
-        return unless item
-
         result = run_item(item, depth)
         result.merge_meta(meta)
         result
@@ -106,7 +113,7 @@ module Text
           current_weight += [item.fetch("weight", 1).to_i, 1].max
           current_weight > rand_weight
         end
-        return unless item
+        raise NoItemMatched("weight #{rand_weight} exceeds #{total_weight}") unless item
 
         result = run_item(item, depth)
         result.merge_meta(meta)

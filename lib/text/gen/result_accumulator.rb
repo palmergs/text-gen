@@ -5,8 +5,8 @@ module Text
     # ResultAccumulator handles accumulating results with attempt tracking
     class ResultAccumulator
       class << self
-        def accumulate(unique:, count:, max_attempts:, &block)
-          new(unique: unique, count: count, max_attempts: max_attempts).accumulate(&block)
+        def accumulate(unique:, count:, max_attempts:, &)
+          new(unique: unique, count: count, max_attempts: max_attempts).accumulate(&)
         end
       end
 

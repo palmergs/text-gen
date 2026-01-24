@@ -1,7 +1,8 @@
+# frozen_string_literal: true
+
 require "spec_helper"
 
 RSpec.describe Text::Gen::Segment::Parser do
-
   it "parser number before constant" do
     segments = Text::Gen::Segment::Parser.parse("The 4 winds")
     expect(segments.length).to eq(3)

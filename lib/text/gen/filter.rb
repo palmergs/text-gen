@@ -1,5 +1,10 @@
 # frozen_string_literal: true
 
+require_relative "function/capitalizer"
+require_relative "function/pluralizer"
+require_relative "function/swapper"
+require_relative "function/titleizer"
+
 module Text
   module Gen
     class Filter
@@ -11,15 +16,18 @@ module Text
           filters.each do |filter|
             case filter["type"]
             when "capitalize"
-              result = Result.from(text: result.text.capitalize, type: :function, result:)
+              text = Function::Capitalizer.capitalize(result.text)
+              result = Result.from(text:, type: :function, result:)
             when "downcase"
               result = Result.from(text: result.text.downcase, type: :function, result:)
             when "upcase"
               result = Result.from(text: result.text.upcase, type: :function, result:)
             when "titleize"
-              result = Result.from(text: Function::Titleizer.titleize(result.text), type: :function, result:)
+              text = Function::Titleizer.titleize(result.text)
+              result = Result.from(text:, type: :function, result:)
             when "pluralize"
-              result = Result.from(text: Function::Pluralizer.pluralize(result.text), type: :function, result:)
+              text = Function::Pluralizer.pluralize(result.text)
+              result = Result.from(text:, type: :function, result:)
             when "clear"
               result = Result.from(text: result.text, type: :function, result:)
               result.clear_meta(filter["key"], filter["value"])
