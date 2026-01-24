@@ -57,7 +57,7 @@ module Text
         current_filters = merge_filters(builder, filters)
         current_items = apply_item_filters(builder["items"], current_filters)
         result = run_items(builder["strategy"], current_items, current_filters, builder["meta"], depth)
-        return error_result("{run items empty}") unless result
+        return unless result
 
         result.merge_meta(builder["meta"])
         result = apply_result_function(result, current_filters)
@@ -96,12 +96,16 @@ module Text
       def run_random_item(strategy, items, meta, depth)
         item = random_item(strategy, items)
         result = run_item(item, depth)
+        return unless result
+
         result.merge_meta(meta)
         result
       end
 
       def run_item_sequence(items, filters, meta, depth)
-        results = items.map { |item| run_item(item, depth) }
+        results = items.map { |item| run_item(item, depth) }.compact
+        return if results.empty?
+
         Result.merge(results, filters:, meta:, type: :sequence)
       end
 
@@ -113,9 +117,9 @@ module Text
           current_weight += [item.fetch("weight", 1).to_i, 1].max
           current_weight > rand_weight
         end
-        raise NoItemMatched("weight #{rand_weight} exceeds #{total_weight}") unless item
-
         result = run_item(item, depth)
+        return unless result
+
         result.merge_meta(meta)
         result
       end

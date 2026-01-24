@@ -83,10 +83,10 @@ module Text
             type: type,
             value: val * mul,
             multiplier: 1
-          ).tap do |result|
-            result.components.append(*results)
-            result.merge_all_meta(results)
-            result.merge_meta(meta)
+          ).tap do |s|
+            s.components.append(*results)
+            s.merge_all_meta(results)
+            s.merge_meta(meta)
           end
         end
       end
