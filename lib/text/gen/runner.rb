@@ -43,6 +43,29 @@ module Text
         end
       end
 
+      def investigate
+        visit_and_recurse(key, 0).sort.uniq
+      end
+
+      def visit_and_recurse(key, depth)
+        depth += 1
+        raise MaxRecursionError if depth > max_recursion
+
+        builder = fetch_builder(key)
+        return ["not_found:#{ key }"] unless builder
+
+        keys = [key]
+        builder["items"].each do |item|
+          item["segments"].each do |segment|
+            if segment["type"] == "reference"
+              keys << segment["text"]
+              keys += visit_and_recurse(segment["text"], depth)
+            end
+          end
+        end
+        keys
+      end
+
       def fetch_builder(key)
         builder = @store.find(key) || lookup.call(key)
         @store.add(key, builder)
@@ -82,15 +105,13 @@ module Text
       end
 
       def random_item(strategy, items)
-        if strategy.nil? || strategy.empty? || strategy == "random"
-          items.sample
-        else
-          total, count = random_from_dice(strategy)
-          total -= count # make the roll 0-indexed
-          raise NoItemMatched("roll #{total} exceeds #{items.length}") if total >= items.length
+        return items.sample if strategy.nil? || strategy.empty? || strategy == "random"
 
-          items[total]
-        end
+        total, count = random_from_dice(strategy)
+        index = total - count # convert to 0-indexed
+        raise NoItemMatched("roll #{total} exceeds #{items.length}") if index >= items.length
+
+        items[index]
       end
 
       def run_random_item(strategy, items, meta, depth)

@@ -4,11 +4,20 @@ module Text
   module Gen
     module Function
       class Swapper
+        DIGIT_WORDS = {
+          "1" => "one", "2" => "two", "3" => "three",
+          "4" => "four", "5" => "five", "6" => "six",
+          "7" => "seven", "8" => "eight", "9" => "nine"
+        }.freeze
+
         class << self
+          def apply(result, filter)
+            text = swap(result.text, filter["key"], filter["value"])
+            Result.from(text:, type: :function, result:)
+          end
+
           def swap(str, key, val)
             return str if key.nil? || key.empty?
-
-            puts("str=#{str} key=#{key} val=#{val}")
 
             arr = str.split(/\s+/)
             arr = arr.map do |s|
@@ -27,28 +36,7 @@ module Text
           end
 
           def swap_digit(str)
-            case str
-            when "1"
-              "one"
-            when "2"
-              "two"
-            when "3"
-              "three"
-            when "4"
-              "four"
-            when "5"
-              "five"
-            when "6"
-              "six"
-            when "7"
-              "seven"
-            when "8"
-              "eight"
-            when "9"
-              "nine"
-            else
-              str
-            end
+            DIGIT_WORDS.fetch(str, str)
           end
         end
       end

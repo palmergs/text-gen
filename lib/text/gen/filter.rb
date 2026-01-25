@@ -1,46 +1,37 @@
 # frozen_string_literal: true
 
 require_relative "function/capitalizer"
+require_relative "function/clear"
+require_relative "function/downcase"
+require_relative "function/meta"
 require_relative "function/pluralizer"
 require_relative "function/swapper"
 require_relative "function/titleizer"
+require_relative "function/upcase"
 
 module Text
   module Gen
     class Filter
       SEPARATORS = { "tab" => "\t", "newline" => "\n", "space" => " " }.freeze
+
+      FUNCTION_CLASSES = {
+        "capitalize" => Function::Capitalizer,
+        "clear" => Function::Clear,
+        "downcase" => Function::Downcase,
+        "meta" => Function::Meta,
+        "pluralize" => Function::Pluralizer,
+        "swap" => Function::Swapper,
+        "titleize" => Function::Titleizer,
+        "upcase" => Function::Upcase
+      }.freeze
+
       class << self
         def functions(result, filters)
           return result if filters.nil? || filters.empty?
 
           filters.each do |filter|
-            case filter["type"]
-            when "capitalize"
-              text = Function::Capitalizer.capitalize(result.text)
-              result = Result.from(text:, type: :function, result:)
-            when "downcase"
-              result = Result.from(text: result.text.downcase, type: :function, result:)
-            when "upcase"
-              result = Result.from(text: result.text.upcase, type: :function, result:)
-            when "titleize"
-              text = Function::Titleizer.titleize(result.text)
-              result = Result.from(text:, type: :function, result:)
-            when "pluralize"
-              text = Function::Pluralizer.pluralize(result.text)
-              result = Result.from(text:, type: :function, result:)
-            when "clear"
-              result = Result.from(text: result.text, type: :function, result:)
-              result.clear_meta(filter["key"], filter["value"])
-              result
-            when "meta"
-              result = Result.from(text: result.text, type: :function, result:)
-              result.merge_kv(filter["key"], filter["value"])
-              result
-            when "swap"
-              text = Function::Swapper.swap(result.text, filter["key"], filter["value"])
-              result = Result.from(text:, type: :function, result:)
-              result
-            end
+            function_class = FUNCTION_CLASSES[filter["type"]]
+            result = function_class.apply(result, filter) if function_class
           end
 
           result
@@ -117,11 +108,6 @@ module Text
           locale_text = meta[locale.downcase]&.sample
           return unless locale_text
 
-          # Create new item with locale text, preserving value and multiplier
-          # new_item = constant_item(locale_text)
-          # new_item["value"] = item["value"] if item["value"]
-          # new_item["multiplier"] = item["multiplier"] if item["multiplier"]
-          # new_item
           constant_item(locale_text, item)
         end
 
@@ -150,15 +136,11 @@ module Text
         end
 
         def filter_by_type(filters, type)
-          return if filters.nil?
-          return if filters.empty?
-
-          filters.find { |f| f["type"] == type }
+          filters&.find { |f| f["type"] == type }
         end
 
         def filters_by_type(filters, type)
-          return [] if filters.nil?
-          return filters if filters.empty?
+          return [] if filters.nil? || filters.empty?
 
           filters.select { |f| f["type"] == type }
         end

@@ -149,4 +149,10 @@ RSpec.describe "Example treasure generation", type: :feature do
     puts "#{result.text} ($#{(result.value.to_f / 100.0).round(2)})"
     expect(result.text).not_to be_empty
   end
+
+  it "can return a list of references used in the builder" do
+    runner = Text::Gen::Runner.new(key: "treasure-container", lookup:,)
+    keys = runner.investigate
+    puts "Buidlers by key: #{ keys }"
+  end
 end

@@ -88,15 +88,15 @@ RSpec.describe "Playing Cards" do
     }
   end
 
-  # it "can generate a card" do
-  #   runner = Text::Gen::Runner.new(key: "playing-card", lookup:)
-  #   puts "Poker hand:"
-  #   results = runner.run(count: 5)
-  #   results.each do |res|
-  #     puts "#{res.text} (#{res.value})"
-  #     expect(res.value).to be > 0
-  #   end
-  # end
+  it "can generate a card" do
+    runner = Text::Gen::Runner.new(key: "playing-card", lookup:)
+    puts "Poker hand:"
+    results = runner.run(count: 5)
+    results.each do |res|
+      puts "#{res.text} (#{res.value})"
+      expect(res.value).to be > 0
+    end
+  end
 
   it "can generate a fantasy dwarf card" do
     runner = Text::Gen::Runner.new(key: "playing-card", lookup:)

@@ -27,6 +27,11 @@ module Text
         SINGLE = Set.new(%w[a an the this his her its my your our that their])
 
         class << self
+          def apply(result, _filter)
+            text = pluralize(result.text)
+            Result.from(text:, type: :function, result:)
+          end
+
           def pluralize(str)
             return str if str.empty?
 

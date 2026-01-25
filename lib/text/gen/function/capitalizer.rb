@@ -5,8 +5,9 @@ module Text
     module Function
       class Capitalizer
         class << self
-          def capitalize(str)
-            str.capitalize
+          def apply(result, _filter)
+            text = result.text.capitalize
+            Result.from(text:, type: :function, result:)
           end
         end
       end

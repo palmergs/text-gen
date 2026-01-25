@@ -33,6 +33,13 @@ RSpec.describe Text::Gen::Filter do
       expect(output.text).to eq("Hello World")
     end
 
+    it "applies titleize filter and skips common words" do
+      result = Text::Gen::Result.new(text: "the lord of the rings", type: :test)
+      filters = [{ "type" => "titleize" }]
+      output = described_class.functions(result, filters)
+      expect(output.text).to eq("The Lord of the Rings")
+    end
+
     it "applies meta filter" do
       filters = [{ "type" => "meta", "key" => "category", "value" => "test" }]
       output = described_class.functions(result, filters)
