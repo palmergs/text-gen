@@ -52,8 +52,6 @@ module Text
         raise MaxRecursionError if depth > max_recursion
 
         builder = fetch_builder(key)
-        return ["not_found:#{ key }"] unless builder
-
         keys = [key]
         builder["items"].each do |item|
           item["segments"].each do |segment|
@@ -64,6 +62,8 @@ module Text
           end
         end
         keys
+      rescue => e
+        [key]
       end
 
       def fetch_builder(key)
