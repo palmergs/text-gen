@@ -31,25 +31,27 @@ module Text
           SINGLE = Set.new(%w[a an the this his her its my your our that their])
 
           def apply(result)
-            transform_text(result, pluralize(result.text))
+            transform_text(result, pluralize(result.text, result.multiplier))
           end
 
           private
 
-          def pluralize(str)
+          def pluralize(str, multiplier = 1)
             return str if str.empty?
 
             arr = str.split(/\s+/)
             return str if arr.length < 2
 
             idx = arr.rindex { |s| to_num(s) }
-            return str if idx.nil? || idx >= arr.length - 1
 
-            num = to_num(arr[idx])
-            if num && num > 1
-              dc = arr[-1].downcase
-              arr[-1] = exceptions(dc) || single_letter(dc) || others(dc) || ends_with_y(dc) || simple(dc)
-            end
+            # Use the multiplier if available, otherwise parse from text
+            num = multiplier > 1 ? multiplier : (idx ? to_num(arr[idx]) : nil)
+
+            return str if num.nil? || num <= 1
+            return str if idx && idx >= arr.length - 1
+
+            dc = arr[-1].downcase
+            arr[-1] = exceptions(dc) || single_letter(dc) || others(dc) || ends_with_y(dc) || simple(dc)
             arr.join(" ")
           end
 

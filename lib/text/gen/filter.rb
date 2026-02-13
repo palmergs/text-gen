@@ -166,6 +166,38 @@ module Text
 
           filters.select { |f| f["type"] == type }
         end
+
+        # Returns a hash of all available filters with their parameters
+        # Filters that require explicit parameters will have an array of parameter names
+        # Filters that don't require parameters will have an empty array
+        def available_filters
+          result_filters = RESULT_FILTER_CLASSES.keys.each_with_object({}) do |name, hash|
+            hash[name] = filter_parameters(name)
+          end
+
+          item_filters = ITEM_FILTER_CLASSES.keys.each_with_object({}) do |name, hash|
+            hash[name] = filter_parameters(name)
+          end
+
+          result_filters.merge(item_filters)
+        end
+
+        private
+
+        # Define which filters require explicit parameters
+        FILTERS_WITH_PARAMETERS = {
+          "swap" => ["key", "value"],
+          "meta" => ["key", "value"],
+          "censor" => ["key", "value"],
+          "match" => ["key", "value"],
+          "exclude" => ["key", "value"],
+          "select" => ["key", "value"],
+          "reject" => ["key", "value"]
+        }.freeze
+
+        def filter_parameters(filter_name)
+          FILTERS_WITH_PARAMETERS.fetch(filter_name, [])
+        end
       end
     end
   end

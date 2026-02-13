@@ -47,6 +47,13 @@ module Text
         visit_and_recurse(key, 0).sort.uniq
       end
 
+      # Returns a hash of all available filters with their parameters.
+      # Filters requiring explicit parameters will have an array of parameter names.
+      # Filters without parameters will have an empty array.
+      def available_filters
+        Filter.available_filters
+      end
+
       def visit_and_recurse(key, depth)
         depth += 1
         raise MaxRecursionError if depth > max_recursion
