@@ -46,6 +46,91 @@ RSpec.describe Text::Gen::Filter do
       expect(output.meta["category"]).to include("test")
     end
 
+    it "applies meta filter with _text_ to capture rendered text" do
+      filters = [{ "type" => "meta", "key" => "name", "value" => "_text_" }]
+      output = described_class.functions(result, filters)
+      expect(output.meta["name"]).to include("hello world")
+    end
+
+    it "applies meta filter with _value_ to capture result value" do
+      result_with_value = Text::Gen::Result.new(text: "test", type: :test, value: 42)
+      filters = [{ "type" => "meta", "key" => "score", "value" => "_value_" }]
+      output = described_class.functions(result_with_value, filters)
+      expect(output.meta["score"]).to include("42")
+    end
+
+    it "applies meta filter with _multiplier_ to capture result multiplier" do
+      result_with_mult = Text::Gen::Result.new(text: "test", type: :test, multiplier: 3)
+      filters = [{ "type" => "meta", "key" => "mult", "value" => "_multiplier_" }]
+      output = described_class.functions(result_with_mult, filters)
+      expect(output.meta["mult"]).to include("3")
+    end
+
+    it "applies meta filter with _length_ to capture text length" do
+      filters = [{ "type" => "meta", "key" => "len", "value" => "_length_" }]
+      output = described_class.functions(result, filters)
+      expect(output.meta["len"]).to include("11")
+    end
+
+    it "applies censor filter and blocks matching text" do
+      # Create a lookup that returns a builder with badwords
+      lookup = lambda do |key|
+        if key == "badwords"
+          {
+            "key" => "badwords",
+            "items" => [
+              { "segments" => [{ "type" => "constant", "text" => "hello world" }], "meta" => {} }
+            ],
+            "meta" => {},
+            "filters" => []
+          }
+        end
+      end
+
+      filters = [{ "type" => "censor", "key" => "badwords" }]
+      output = described_class.functions(result, filters, lookup: lookup)
+      expect(output).to be_nil
+    end
+
+    it "applies censor filter and allows non-matching text" do
+      lookup = lambda do |key|
+        if key == "badwords"
+          {
+            "key" => "badwords",
+            "items" => [
+              { "segments" => [{ "type" => "constant", "text" => "badword" }], "meta" => {} }
+            ],
+            "meta" => {},
+            "filters" => []
+          }
+        end
+      end
+
+      filters = [{ "type" => "censor", "key" => "badwords" }]
+      output = described_class.functions(result, filters, lookup: lookup)
+      expect(output).to eq(result)
+    end
+
+    it "applies censor filter with downcase function" do
+      result_mixed = Text::Gen::Result.new(text: "Hello World", type: :test)
+      lookup = lambda do |key|
+        if key == "badwords"
+          {
+            "key" => "badwords",
+            "items" => [
+              { "segments" => [{ "type" => "constant", "text" => "hello world" }], "meta" => {} }
+            ],
+            "meta" => {},
+            "filters" => []
+          }
+        end
+      end
+
+      filters = [{ "type" => "censor", "key" => "badwords", "value" => "downcase" }]
+      output = described_class.functions(result_mixed, filters, lookup: lookup)
+      expect(output).to be_nil
+    end
+
     it "applies clear filter" do
       result.merge_kv("tag", "value1")
       result.merge_kv("tag", "value2")
@@ -160,42 +245,6 @@ RSpec.describe Text::Gen::Filter do
     it "samples from multiple values" do
       result = described_class.replace_locale({ "meta" => meta }, "es")
       expect(["Hola", "Buenos días"]).to include(result["segments"].first["text"])
-    end
-  end
-
-  describe ".pass_select?" do
-    let(:meta) { { "tag" => %w[a b], "category" => ["test"] } }
-
-    it "returns true when value is wildcard and key exists" do
-      expect(described_class.pass_select?(meta, "tag", "*")).to be true
-    end
-
-    it "returns true when key is wildcard and value exists in any array" do
-      expect(described_class.pass_select?(meta, "*", "a")).to be true
-    end
-
-    it "returns true when key and value match" do
-      expect(described_class.pass_select?(meta, "tag", "a")).to be true
-    end
-  end
-
-  describe ".pass_reject?" do
-    let(:meta) { { "tag" => %w[a b], "category" => ["test"] } }
-
-    it "returns false when value is wildcard and key exists" do
-      expect(described_class.pass_reject?(meta, "tag", "*")).to be false
-    end
-
-    it "returns false when key is wildcard and value exists in any array" do
-      expect(described_class.pass_reject?(meta, "*", "a")).to be false
-    end
-
-    it "returns false when key and value match" do
-      expect(described_class.pass_reject?(meta, "tag", "a")).to be false
-    end
-
-    it "returns true when key exists but value does not match" do
-      expect(described_class.pass_reject?(meta, "tag", "c")).to be true
     end
   end
 

@@ -1,36 +1,40 @@
 # frozen_string_literal: true
 
+require "set"
+require_relative "../result_filter"
+
 module Text
   module Gen
-    module Function
-      class Pluralizer
-        EXCEPTIONS = {
-          "foot" => "feet",
-          "axis" => "axes",
-          "child" => "children",
-          "codex" => "codices",
-          "die" => "dice",
-          "dwarf" => "dwarves",
-          "goose" => "geese",
-          "elf" => "elves",
-          "man" => "men",
-          "ox" => "oxen",
-          "cactus" => "cacti",
-          "thesis" => "theses",
-          "criterion" => "criteria",
-          "thief" => "thieves",
-          "tooth" => "teeth",
-          "wolf" => "wolves",
-          "woman" => "women"
-        }.freeze
+    module Filter
+      module Result
+        class Pluralize < ResultFilter
+          EXCEPTIONS = {
+            "foot" => "feet",
+            "axis" => "axes",
+            "child" => "children",
+            "codex" => "codices",
+            "die" => "dice",
+            "dwarf" => "dwarves",
+            "goose" => "geese",
+            "elf" => "elves",
+            "man" => "men",
+            "ox" => "oxen",
+            "cactus" => "cacti",
+            "thesis" => "theses",
+            "criterion" => "criteria",
+            "thief" => "thieves",
+            "tooth" => "teeth",
+            "wolf" => "wolves",
+            "woman" => "women"
+          }.freeze
 
-        SINGLE = Set.new(%w[a an the this his her its my your our that their])
+          SINGLE = Set.new(%w[a an the this his her its my your our that their])
 
-        class << self
-          def apply(result, _filter)
-            text = pluralize(result.text)
-            Result.from(text:, type: :function, result:)
+          def apply(result)
+            transform_text(result, pluralize(result.text))
           end
+
+          private
 
           def pluralize(str)
             return str if str.empty?

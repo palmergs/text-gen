@@ -202,7 +202,7 @@ module Text
       end
 
       def apply_result_function(result, filters)
-        Filter.functions(result, filters)
+        Filter.functions(result, filters, lookup: lookup)
       end
 
       def merge_filters(builder, filters)

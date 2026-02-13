@@ -1,20 +1,23 @@
 # frozen_string_literal: true
 
+require_relative "../result_filter"
+
 module Text
   module Gen
-    module Function
-      class Swapper
-        DIGIT_WORDS = {
-          "1" => "one", "2" => "two", "3" => "three",
-          "4" => "four", "5" => "five", "6" => "six",
-          "7" => "seven", "8" => "eight", "9" => "nine"
-        }.freeze
+    module Filter
+      module Result
+        class Swap < ResultFilter
+          DIGIT_WORDS = {
+            "1" => "one", "2" => "two", "3" => "three",
+            "4" => "four", "5" => "five", "6" => "six",
+            "7" => "seven", "8" => "eight", "9" => "nine"
+          }.freeze
 
-        class << self
-          def apply(result, filter)
-            text = swap(result.text, filter["key"], filter["value"])
-            Result.from(text:, type: :function, result:)
+          def apply(result)
+            transform_text(result, swap(result.text, key, value))
           end
+
+          private
 
           def swap(str, key, val)
             return str if key.nil? || key.empty?

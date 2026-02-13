@@ -1,37 +1,60 @@
 # frozen_string_literal: true
 
-require_relative "function/capitalizer"
-require_relative "function/clear"
-require_relative "function/downcase"
-require_relative "function/meta"
-require_relative "function/pluralizer"
-require_relative "function/swapper"
-require_relative "function/titleizer"
-require_relative "function/upcase"
+require_relative "filter/base"
+require_relative "filter/result_filter"
+require_relative "filter/item_filter"
+
+# Result filters
+require_relative "filter/result/capitalize"
+require_relative "filter/result/censor"
+require_relative "filter/result/clear"
+require_relative "filter/result/downcase"
+require_relative "filter/result/exclude"
+require_relative "filter/result/match"
+require_relative "filter/result/meta"
+require_relative "filter/result/pluralize"
+require_relative "filter/result/swap"
+require_relative "filter/result/titleize"
+require_relative "filter/result/upcase"
+
+# Item filters
+require_relative "filter/item/select"
+require_relative "filter/item/reject"
 
 module Text
   module Gen
-    class Filter
+    module Filter
       SEPARATORS = { "tab" => "\t", "newline" => "\n", "space" => " " }.freeze
 
-      FUNCTION_CLASSES = {
-        "capitalize" => Function::Capitalizer,
-        "clear" => Function::Clear,
-        "downcase" => Function::Downcase,
-        "meta" => Function::Meta,
-        "pluralize" => Function::Pluralizer,
-        "swap" => Function::Swapper,
-        "titleize" => Function::Titleizer,
-        "upcase" => Function::Upcase
+      RESULT_FILTER_CLASSES = {
+        "capitalize" => Filter::Result::Capitalize,
+        "censor" => Filter::Result::Censor,
+        "clear" => Filter::Result::Clear,
+        "downcase" => Filter::Result::Downcase,
+        "exclude" => Filter::Result::Exclude,
+        "match" => Filter::Result::Match,
+        "meta" => Filter::Result::Meta,
+        "pluralize" => Filter::Result::Pluralize,
+        "swap" => Filter::Result::Swap,
+        "titleize" => Filter::Result::Titleize,
+        "upcase" => Filter::Result::Upcase
+      }.freeze
+
+      ITEM_FILTER_CLASSES = {
+        "select" => Filter::Item::Select,
+        "reject" => Filter::Item::Reject
       }.freeze
 
       class << self
-        def functions(result, filters)
+        def functions(result, filters, lookup: nil)
           return result if filters.nil? || filters.empty?
 
           filters.each do |filter|
-            function_class = FUNCTION_CLASSES[filter["type"]]
-            result = function_class.apply(result, filter) if function_class
+            filter_class = RESULT_FILTER_CLASSES[filter["type"]]
+            if filter_class
+              filter_instance = filter_class.new(filter, lookup: lookup)
+              result = filter_instance.apply(result)
+            end
           end
 
           result
@@ -41,8 +64,12 @@ module Text
           select_filters = filters_by_type(filters, "select")
           return items if select_filters.empty?
 
+          # OR logic: any filter matches
           items.select do |item|
-            select_filters.any? { |f| pass_select?(item["meta"], f["key"], f["value"]) }
+            select_filters.any? do |filter|
+              filter_instance = ITEM_FILTER_CLASSES["select"].new(filter)
+              filter_instance.apply([item]).any?
+            end
           end
         end
 
@@ -50,25 +77,34 @@ module Text
           reject_filters = filters_by_type(filters, "reject")
           return items if reject_filters.empty?
 
-          items.select do |item|
-            reject_filters.all? { |f| pass_reject?(item["meta"], f["key"], f["value"]) }
+          # AND logic: all filters must pass
+          reject_filters.each do |filter|
+            filter_instance = ITEM_FILTER_CLASSES["reject"].new(filter)
+            items = filter_instance.apply(items)
           end
+          items
         end
 
         def result_select(result, filters)
           match_filters = filters_by_type(filters, "match")
           return result if match_filters.empty?
-          return result if match_filters.any? { |f| pass_select?(result.meta, f["key"], f["value"]) }
 
-          nil
+          # OR logic: any filter matches
+          match_filters.any? do |filter|
+            filter_instance = RESULT_FILTER_CLASSES["match"].new(filter)
+            filter_instance.apply(result)
+          end ? result : nil
         end
 
         def result_reject(result, filters)
           exclude_filters = filters_by_type(filters, "exclude")
           return result if exclude_filters.empty?
-          return result if exclude_filters.all? { |f| pass_reject?(result.meta, f["key"], f["value"]) }
 
-          nil
+          # AND logic: all filters must pass
+          exclude_filters.all? do |filter|
+            filter_instance = RESULT_FILTER_CLASSES["exclude"].new(filter)
+            filter_instance.apply(result)
+          end ? result : nil
         end
 
         # Create a builder that always returns a constant value
@@ -109,20 +145,6 @@ module Text
           return unless locale_text
 
           constant_item(locale_text, item)
-        end
-
-        def pass_select?(meta, key, value)
-          return true if value == "*" && meta.key?(key)
-          return true if key == "*" && meta.values.any? { |arr| arr.include?(value) }
-
-          meta[key]&.include?(value)
-        end
-
-        def pass_reject?(meta, key, value)
-          return false if value == "*" && meta.key?(key)
-          return false if key == "*" && meta.values.any? { |arr| arr.include?(value) }
-
-          !meta[key]&.include?(value)
         end
 
         def separator(filters)
