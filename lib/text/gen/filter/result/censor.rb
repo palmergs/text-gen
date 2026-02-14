@@ -19,7 +19,7 @@ module Text
 
             # Run each item in the builder once
             censor_texts = builder["items"].map do |item|
-              item_result = runner.send(:run_item, item, 0)
+              item_result = runner.send(:run_item, key, item, 0)
               apply_function(item_result.text) if item_result
             end.compact.uniq
 

@@ -80,13 +80,13 @@ module Text
       end
 
       # A builder is hash with a key field, items, filters, and meta
-      def run_builder(_key, builder, filters, depth)
+      def run_builder(key, builder, filters, depth)
         depth += 1
         raise MaxRecursionError if depth > max_recursion
 
         current_filters = merge_filters(builder, filters)
         current_items = apply_item_filters(builder["items"], current_filters)
-        result = run_items(builder["strategy"], current_items, current_filters, builder["meta"], depth)
+        result = run_items(key, builder["strategy"], current_items, current_filters, builder["meta"], depth)
         return unless result
 
         result.merge_meta(builder["meta"])
@@ -98,14 +98,14 @@ module Text
         Result.new(text:, type: :error)
       end
 
-      def run_items(strategy, items, filters, meta, depth)
+      def run_items(key, strategy, items, filters, meta, depth)
         case strategy
         when "sequence"
-          run_item_sequence(items, filters, meta, depth)
+          run_item_sequence(key, items, filters, meta, depth)
         when "weighted"
-          run_weighted_items(items, meta, depth)
+          run_weighted_items(key, items, meta, depth)
         else
-          run_random_item(strategy, items, meta, depth)
+          run_random_item(key, strategy, items, meta, depth)
         end
       rescue StandardError => e
         error_result("{#{e.class.name}:#{e.message}}")
@@ -121,23 +121,23 @@ module Text
         items[index]
       end
 
-      def run_random_item(strategy, items, meta, depth)
+      def run_random_item(key, strategy, items, meta, depth)
         item = random_item(strategy, items)
-        result = run_item(item, depth)
+        result = run_item(key, item, depth)
         return unless result
 
         result.merge_meta(meta)
         result
       end
 
-      def run_item_sequence(items, filters, meta, depth)
-        results = items.map { |item| run_item(item, depth) }.compact
+      def run_item_sequence(key, items, filters, meta, depth)
+        results = items.map { |item| run_item(key, item, depth) }.compact
         return if results.empty?
 
         Result.merge(results, filters:, meta:, type: :sequence)
       end
 
-      def run_weighted_items(items, meta, depth)
+      def run_weighted_items(key, items, meta, depth)
         total_weight = items.sum { |item| [item.fetch("weight", 1).to_i, 1].max }
         rand_weight = rand(total_weight)
         current_weight = 0
@@ -145,14 +145,14 @@ module Text
           current_weight += [item.fetch("weight", 1).to_i, 1].max
           current_weight > rand_weight
         end
-        result = run_item(item, depth)
+        result = run_item(key, item, depth)
         return unless result
 
         result.merge_meta(meta)
         result
       end
 
-      def run_item(item, depth)
+      def run_item(key, item, depth)
         locale_item = Filter.replace_locale(item, locale)
         item = locale_item || item
 
@@ -161,7 +161,8 @@ module Text
                               value: item["value"],
                               multiplier: item["multiplier"],
                               filters: item["filters"],
-                              meta: item["meta"])
+                              meta: item["meta"],
+                              type: key)
         result = apply_result_function(result, item["filters"])
         apply_result_filters(result, item["filters"])
       end

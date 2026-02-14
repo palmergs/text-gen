@@ -18,6 +18,10 @@ module Text
           raise NotImplementedError, "Subclasses must implement #apply"
         end
 
+        def component_key
+          "function:#{ type }"
+        end
+
         # Shared utilities
         def key
           filter["key"]

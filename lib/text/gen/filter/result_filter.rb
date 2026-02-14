@@ -16,14 +16,14 @@ module Text
 
         # Helper to create a new result preserving metadata
         def transform_text(result, new_text)
-          Text::Gen::Result.from(text: new_text, type: :function, result: result)
+          Text::Gen::Result.from(text: new_text, type: component_key, result: result)
         end
 
         # Helper to create a new result and modify metadata
         def transform_with_meta(result, new_text = nil)
           new_result = Text::Gen::Result.from(
             text: new_text || result.text,
-            type: :function,
+            type: component_key,
             result: result
           )
           yield new_result if block_given?
