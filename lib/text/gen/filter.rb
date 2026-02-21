@@ -18,6 +18,7 @@ require_relative "filter/result/titleize"
 require_relative "filter/result/upcase"
 
 # Item filters
+require_relative "filter/item/locale"
 require_relative "filter/item/select"
 require_relative "filter/item/reject"
 
@@ -41,6 +42,7 @@ module Text
       }.freeze
 
       ITEM_FILTER_CLASSES = {
+        "locale" => Filter::Item::Locale,
         "select" => Filter::Item::Select,
         "reject" => Filter::Item::Reject
       }.freeze
@@ -58,6 +60,14 @@ module Text
           end
 
           result
+        end
+
+        def filter_locale(items, filters)
+          locale_filters = filters_by_type(filters, "locale")
+          return items if locale_filters.empty?
+
+          filter_instance = ITEM_FILTER_CLASSES["locale"].new(locale_filters.first)
+          filter_instance.apply(items)
         end
 
         def filter_select(items, filters)
@@ -129,24 +139,6 @@ module Text
           citem
         end
 
-        # Replace locale is used on an item; if the item is selected and has
-        # associated meta value of "locale" and the request is using that locale value
-        # then replace the item text with the value of the meta. If there is
-        # more than one value, select at random.
-        # Returns a new item with locale text and preserved value/multiplier, or nil
-        def replace_locale(item, locale)
-          return if locale.nil?
-          return if item.nil?
-
-          meta = item["meta"]
-          return if meta.nil? || meta.empty?
-
-          locale_text = meta[locale.downcase]&.sample
-          return unless locale_text
-
-          constant_item(locale_text, item)
-        end
-
         def separator(filters)
           return "" unless filters
 
@@ -186,6 +178,7 @@ module Text
 
         # Define which filters require explicit parameters
         FILTERS_WITH_PARAMETERS = {
+          "locale" => ["key"],
           "swap" => ["key", "value"],
           "meta" => ["key", "value"],
           "censor" => ["key", "value"],

@@ -14,11 +14,7 @@ RSpec.describe Text::Gen::Runner do
       }
     end
     let(:lookup) { ->(key) { weighted if key == "weighted" } }
-    let(:runner) do
-      runner = Text::Gen::Runner.new(key: "weighted", lookup:)
-      runner.locale = "klingon"
-      runner
-    end
+    let(:runner) { Text::Gen::Runner.new(key: "weighted", lookup:, request_filters: [{ "type" => "locale", "key" => "klingon" }]) }
 
     it "selected high weight items more often than low weight items" do
       results = runner.run(count: 1000)

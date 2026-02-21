@@ -8,12 +8,11 @@ module Text
     # Runner generates results from the builder that is found with the given key.
     class Runner
       attr_reader :key, :lookup, :max_attempts, :max_recursion
-      attr_accessor :unique, :locale, :store
+      attr_accessor :unique, :store
 
       def initialize(key:, lookup:, max_recursion: 10, max_attempts: 10, request_filters: [])
         @key = key.to_s.downcase
         @lookup = lookup
-        @locale = nil
         @store = Store.new
         @unique = false
         @request_filters = request_filters
@@ -153,9 +152,6 @@ module Text
       end
 
       def run_item(key, item, depth)
-        locale_item = Filter.replace_locale(item, locale)
-        item = locale_item || item
-
         results = item["segments"].map { |seg| run_segment(seg, depth) }
         result = Result.merge(results,
                               value: item["value"],
@@ -218,6 +214,7 @@ module Text
       end
 
       def apply_item_filters(items, filters)
+        items = Filter.filter_locale(items, @request_filters + filters)
         items = Filter.filter_select(items, filters)
         items = Filter.filter_reject(items, filters)
         raise FilterError if items.empty?

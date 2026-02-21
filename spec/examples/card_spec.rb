@@ -99,8 +99,7 @@ RSpec.describe "Playing Cards" do
   end
 
   it "can generate a fantasy dwarf card" do
-    runner = Text::Gen::Runner.new(key: "playing-card", lookup:)
-    runner.locale = "dwarf"
+    runner = Text::Gen::Runner.new(key: "playing-card", lookup:, request_filters: [{ "type" => "locale", "key" => "dwarf" }])
     puts "Poker hand:"
     results = runner.run(count: 5)
     results.each do |res|

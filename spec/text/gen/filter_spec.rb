@@ -234,17 +234,40 @@ RSpec.describe Text::Gen::Filter do
     end
   end
 
-  describe ".replace_locale" do
-    let(:meta) { { "en" => ["Hello"], "es" => ["Hola", "Buenos días"] } }
-
-    it "returns a value from locale array" do
-      result = described_class.replace_locale({ "meta" => meta }, "en")
-      expect(result["segments"].first["text"]).to eq("Hello")
+  describe ".filter_locale" do
+    let(:items) do
+      [
+        { "segments" => [{ "type" => "constant", "text" => "cat" }], "meta" => { "en" => ["Hello"], "es" => ["Hola", "Buenos días"] } },
+        { "segments" => [{ "type" => "constant", "text" => "dog" }], "meta" => {} }
+      ]
     end
 
-    it "samples from multiple values" do
-      result = described_class.replace_locale({ "meta" => meta }, "es")
-      expect(["Hola", "Buenos días"]).to include(result["segments"].first["text"])
+    it "returns items unchanged when no locale filter" do
+      expect(described_class.filter_locale(items, [])).to eq(items)
+    end
+
+    it "replaces item text with locale value" do
+      filters = [{ "type" => "locale", "key" => "en" }]
+      result = described_class.filter_locale(items, filters)
+      expect(result.first["segments"].first["text"]).to eq("Hello")
+    end
+
+    it "samples from multiple locale values" do
+      filters = [{ "type" => "locale", "key" => "es" }]
+      result = described_class.filter_locale(items, filters)
+      expect(["Hola", "Buenos días"]).to include(result.first["segments"].first["text"])
+    end
+
+    it "keeps original item when no locale match" do
+      filters = [{ "type" => "locale", "key" => "fr" }]
+      result = described_class.filter_locale(items, filters)
+      expect(result.first["segments"].first["text"]).to eq("cat")
+    end
+
+    it "keeps items with no meta unchanged" do
+      filters = [{ "type" => "locale", "key" => "en" }]
+      result = described_class.filter_locale(items, filters)
+      expect(result.last["segments"].first["text"]).to eq("dog")
     end
   end
 
