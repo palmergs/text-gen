@@ -63,6 +63,58 @@ RSpec.describe Text::Gen::Runner do
       expect(results.map(&:text)).not_to include("menú")
     end
 
+    it "locale filter on a reference segment applies to that builder's items" do
+      first_name = {
+        "items" => [
+          { "segments" => [{ "type" => "constant", "text" => "Robert" }], "meta" => { "nickname" => ["Bob"] } },
+          { "segments" => [{ "type" => "constant", "text" => "William" }], "meta" => { "nickname" => ["Bill"] } },
+          { "segments" => [{ "type" => "constant", "text" => "John" }], "meta" => {} }
+        ],
+        "filters" => [],
+        "meta" => {}
+      }
+      last_name = {
+        "items" => [{ "segments" => [{ "type" => "constant", "text" => "Smith" }], "meta" => {} }],
+        "filters" => [],
+        "meta" => {}
+      }
+      full_name = {
+        "items" => [
+          {
+            "segments" => [
+              { "type" => "reference", "text" => "first-name", "filters" => [{ "type" => "locale", "key" => "nickname" }] },
+              { "type" => "constant", "text" => " " },
+              { "type" => "reference", "text" => "last-name", "filters" => [] }
+            ],
+            "meta" => {}
+          }
+        ],
+        "filters" => [],
+        "meta" => {}
+      }
+
+      name_runner = Text::Gen::Runner.new(
+        key: "full-name",
+        lookup: lambda { |key|
+          case key
+          when "first-name" then first_name
+          when "last-name" then last_name
+          when "full-name" then full_name
+          end
+        }
+      )
+
+      texts = name_runner.run(count: 30).map(&:text)
+      # items with nickname metadata are replaced by the nickname
+      expect(texts).to include("Bob Smith")
+      expect(texts).to include("Bill Smith")
+      # items without nickname metadata pass through unchanged
+      expect(texts).to include("John Smith")
+      # formal names are never used when a nickname is available
+      expect(texts).not_to include("Robert Smith")
+      expect(texts).not_to include("William Smith")
+    end
+
     it "includes builder key and function type in components" do
       item["filters"] = [{ "type" => "capitalize" }]
       result = runner.run_item("test_key", item, 0)
