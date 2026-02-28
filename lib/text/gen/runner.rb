@@ -25,8 +25,6 @@ module Text
         @unique
       end
 
-      # A filter of type "replace:key:value" creates a temporary builder
-      # that always returns the given value.
       def populate_replace
         @request_filters.each do |f|
           store.add(f["key"], Filter.constant_builder(f["key"], f["value"])) if f["type"] == "replace"
@@ -85,7 +83,7 @@ module Text
 
         current_filters = merge_filters(builder, filters)
         current_items = apply_item_filters(builder["items"], current_filters)
-        result = run_items(key, builder["strategy"], current_items, current_filters, builder["meta"], depth)
+        result = run_items(key, builder, current_items, current_filters, builder["meta"], depth)
         return unless result
 
         result.merge_meta(builder["meta"])
@@ -97,31 +95,32 @@ module Text
         Result.new(text:, type: :error)
       end
 
-      def run_items(key, strategy, items, filters, meta, depth)
+      def run_items(key, builder, items, filters, meta, depth)
+        strategy, modifier = (builder["strategy"] || "random").split(":")
         case strategy
         when "sequence"
-          run_item_sequence(key, items, filters, meta, depth)
+          run_item_sequence(key, modifier, items, filters, meta, depth)
         when "weighted"
-          run_weighted_items(key, items, meta, depth)
+          run_weighted_items(key, modifier, items, meta, depth)
         else
-          run_random_item(key, strategy, items, meta, depth)
+          run_random_item(key, modifier, items, meta, depth)
         end
       rescue StandardError => e
         error_result("{#{e.class.name}:#{e.message}}")
       end
 
-      def random_item(strategy, items)
-        return items.sample if strategy.nil? || strategy.empty? || strategy == "random"
+      def random_item(dice, items)
+        return items.sample if dice.nil? || dice.empty? || dice == "*"
 
-        total, count = random_from_dice(strategy)
+        total, count = random_from_dice(dice)
         index = total - count # convert to 0-indexed
         raise NoItemMatched("roll #{total} exceeds #{items.length}") if index >= items.length
 
         items[index]
       end
 
-      def run_random_item(key, strategy, items, meta, depth)
-        item = random_item(strategy, items)
+      def run_random_item(key, dice, items, meta, depth)
+        item = random_item(dice, items)
         result = run_item(key, item, depth)
         return unless result
 
@@ -129,16 +128,30 @@ module Text
         result
       end
 
-      def run_item_sequence(key, items, filters, meta, depth)
-        results = items.map { |item| run_item(key, item, depth) }.compact
+      def run_item_sequence(key, separator, items, filters, meta, depth)
+        results = items.map do |item|
+          weight = item["weight"]&.to_i || 100
+          next unless rand(100) < weight.clamp(1, 100)
+
+          run_item(key, item, depth)
+        end
+
+        results = results.compact
         return if results.empty?
 
-        Result.merge(results, filters:, meta:, type: :sequence)
+        Result.merge(results, separator: separator || "", meta:, type: :sequence)
       end
 
-      def run_weighted_items(key, items, meta, depth)
+      def run_weighted_items(key, dice, items, meta, depth)
         total_weight = items.sum { |item| [item.fetch("weight", 1).to_i, 1].max }
-        rand_weight = rand(total_weight)
+        rand_weight = if dice.nil? || dice.empty? || dice == "*"
+          rand(total_weight)
+        else
+          total, count = random_from_dice(dice)
+          total - count # convert to 0-indexed
+        end
+        return if rand_weight > total_weight
+
         current_weight = 0
         item = items.find do |item|
           current_weight += [item.fetch("weight", 1).to_i, 1].max
@@ -156,7 +169,6 @@ module Text
         result = Result.merge(results,
                               value: item["value"],
                               multiplier: item["multiplier"],
-                              filters: item["filters"],
                               meta: item["meta"],
                               type: key)
         result = apply_result_function(result, item["filters"])
@@ -179,7 +191,9 @@ module Text
       def random_from_dice(text)
         rolled = DiceNomShim.roll(text)
         parsed = JSON.parse(rolled).first["lhs"]
-        count = parsed["values"].size
+
+        # Keep tracks the dice that weren't discarded
+        count = parsed["values"].select {|v| v["keep"] }.count
         total = parsed["total"]
         [total, count]
       end

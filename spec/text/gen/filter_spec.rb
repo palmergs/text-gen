@@ -271,37 +271,6 @@ RSpec.describe Text::Gen::Filter do
     end
   end
 
-  describe ".separator" do
-    it "returns empty string when no separator filter" do
-      expect(described_class.separator([])).to eq("")
-    end
-
-    it "returns custom string when key is 'string'" do
-      filters = [{ "type" => "separator", "key" => "string", "value" => ", " }]
-      expect(described_class.separator(filters)).to eq(", ")
-    end
-
-    it "returns tab when key is 'tab'" do
-      filters = [{ "type" => "separator", "key" => "tab" }]
-      expect(described_class.separator(filters)).to eq("\t")
-    end
-
-    it "returns space when key is 'space'" do
-      filters = [{ "type" => "separator", "key" => "space" }]
-      expect(described_class.separator(filters)).to eq(" ")
-    end
-
-    it "returns newline when key is 'newline'" do
-      filters = [{ "type" => "separator", "key" => "newline" }]
-      expect(described_class.separator(filters)).to eq("\n")
-    end
-
-    it "returns empty string for unknown key" do
-      filters = [{ "type" => "separator", "key" => "unknown" }]
-      expect(described_class.separator(filters)).to eq("")
-    end
-  end
-
   describe ".filter_by_type" do
     let(:filters) do
       [

@@ -25,8 +25,6 @@ require_relative "filter/item/reject"
 module Text
   module Gen
     module Filter
-      SEPARATORS = { "tab" => "\t", "newline" => "\n", "space" => " " }.freeze
-
       RESULT_FILTER_CLASSES = {
         "capitalize" => Filter::Result::Capitalize,
         "censor" => Filter::Result::Censor,
@@ -137,16 +135,6 @@ module Text
             citem["meta"] = item["meta"] if item["meta"]
           end
           citem
-        end
-
-        def separator(filters)
-          return "" unless filters
-
-          separator_filter = filter_by_type(filters, "separator")
-          return "" unless separator_filter
-          return separator_filter["value"] if separator_filter["key"] == "string"
-
-          SEPARATORS.fetch(separator_filter["key"], "")
         end
 
         def filter_by_type(filters, type)

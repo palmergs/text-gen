@@ -1,6 +1,30 @@
 # frozen_string_literal: true
 
 RSpec.describe Text::Gen::Runner do
+  describe "random strategy" do
+    let(:random) do
+      {
+        "strategy" => "random:3d2",
+        "items" => [
+          { "segments" => [{ "text" => "three" }] },
+          { "segments" => [{ "text" => "four" }] },
+          { "segments" => [{ "text" => "five" }] },
+          { "segments" => [{ "text" => "six" }] },
+        ]
+      }
+    end
+    let(:lookup) { ->(key) { random } }
+    let(:runner) { Text::Gen::Runner.new(key: "random", lookup:)}
+
+    it "generates a bell curve using dice" do
+      results = runner.run(count: 1000)
+      hsh = results.each_with_object(Hash.new {|h, k| h[k] = 0 }) do |item, acc|
+        acc[item.text] += 1
+      end
+      pp hsh
+    end
+  end
+
   describe "weighted strategy" do
     let(:weighted) do
       {
@@ -13,8 +37,8 @@ RSpec.describe Text::Gen::Runner do
         ]
       }
     end
-    let(:lookup) { ->(key) { weighted if key == "weighted" } }
-    let(:runner) { Text::Gen::Runner.new(key: "weighted", lookup:, request_filters: [{ "type" => "locale", "key" => "klingon" }]) }
+    let(:lookup) { ->(key) { weighted } }
+    let(:runner) { Text::Gen::Runner.new(key: "weighted", lookup:) }
 
     it "selected high weight items more often than low weight items" do
       results = runner.run(count: 1000)
@@ -29,16 +53,43 @@ RSpec.describe Text::Gen::Runner do
     end
   end
 
+  describe "weighted with dice strategy" do
+    let(:weighted_with_dice) do
+      {
+        "strategy" => "weighted:2d6",
+        "items" => [
+          { "segments" => [{ "text" => "very bad" }], "weight" => 1 },
+          { "segments" => [{ "text" => "common" }], "weight" => 10 },
+          { "segments" => [{ "text" => "can't happen" }], "weight" => 1 },
+        ]
+      }
+    end
+    let(:lookup) { ->(key) { weighted_with_dice } }
+    let(:runner) { Text::Gen::Runner.new(key: "weighted_with_dice", lookup:) }
+
+    it "weighted with random can exclude values outside the dice range" do
+      results = runner.run(count: 1000)
+      hsh = results.each_with_object({}) do |item, acc|
+        acc[item.text] ||= 0
+        acc[item.text] += 1
+      end
+      pp hsh
+      expect(hsh["very bad"]).to be < hsh["common"]
+      expect(hsh["can't happen"]).to be_nil
+    end
+  end
+
   describe "sequence strategy" do
     let(:attributes) do
       {
-        "strategy" => "sequence",
+        "strategy" => "sequence:<br>",
         "items" => [
           {
             "segments" => [
               { "text" => "3d6", "type" => "dice" },
               { "text" => " Strength", "type" => "constant" }
-            ]
+            ],
+            "weight" => 100,
           },
           {
             "segments" => [
@@ -69,10 +120,11 @@ RSpec.describe Text::Gen::Runner do
               { "text" => "3d6", "type" => "dice" },
               { "text" => " Charisma", "type" => "constant" }
             ]
+          },
+          {
+            "segments" => ["psionic"],
+            "weight" => 30,
           }
-        ],
-        "filters" => [
-          { "type" => "separator", "key" => "newline" }
         ]
       }
     end
@@ -80,8 +132,9 @@ RSpec.describe Text::Gen::Runner do
     let(:runner) { Text::Gen::Runner.new(key: "attributes", lookup:) }
 
     it "generates a sequence of values with a selected separator" do
-      results = runner.run
+      results = runner.run(count: 10)
       puts results.first.text
+      expect(results.first.text).to match(/Wisdom<br>/)
     end
   end
 end

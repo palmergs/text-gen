@@ -28,22 +28,22 @@ RSpec.describe "Example D&D-style attributes", type: :feature do
 
   let(:attributes) do
     build_builder(
-      strategy: "sequence",
+      strategy: "sequence:newline",
       filters: [{ "type" => "separator", "key" => "newline" }],
       items: [
-        build_item(segments: "[attribute-value] STR"),
-        build_item(segments: "[attribute-value] CON"),
-        build_item(segments: "[attribute-value] DEX"),
-        build_item(segments: "[attribute-value] WIS"),
-        build_item(segments: "[attribute-value] INT"),
-        build_item(segments: "[attribute-value] CHR")
+        build_item(segments: "[attribute-value] STR", weight: 100),
+        build_item(segments: "[attribute-value] CON", weight: 100),
+        build_item(segments: "[attribute-value] DEX", weight: 100),
+        build_item(segments: "[attribute-value] WIS", weight: 100),
+        build_item(segments: "[attribute-value] INT", weight: 100),
+        build_item(segments: "[attribute-value] CHR", weight: 100)
       ]
     )
   end
 
   let(:attribute_value) do
     build_builder(
-      strategy: "3d6",
+      strategy: "random:6d6^3", # Pick highest 3 of 6
       items: [
         build_item(segments: "3 (-3)", value: 3, weight: 1, meta: { "bonus" => -3 }),
         build_item(segments: "4 (-2)", value: 4, weight: 1, meta: { "bonus" => -2 }),

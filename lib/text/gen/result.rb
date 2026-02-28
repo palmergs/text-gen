@@ -5,6 +5,8 @@ module Text
     # Result stores the generated text, value and metadata and context about
     # how it was created
     class Result
+      SEPARATORS = { "tab" => "\t", "newline" => "\n", "space" => " " }.freeze
+
       attr_reader :text, :type, :value, :multiplier, :meta, :components
 
       def initialize(text:, type:, value: 0, multiplier: 1)
@@ -73,11 +75,11 @@ module Text
           end
         end
 
-        def merge(results, value: nil, multiplier: nil, filters: [], meta: {}, type: :sequence)
+        def merge(results, value: nil, multiplier: nil, separator: "", meta: {}, type: :sequence)
           results = results.compact
-          sep = Filter.separator(filters)
           mul = multiplier || results.reduce(1) { |acc, r| acc * r.multiplier }
           val = value || results.sum(&:value)
+          sep = SEPARATORS[separator] || separator
           new(
             text: results.map(&:text).join(sep),
             type: type,
