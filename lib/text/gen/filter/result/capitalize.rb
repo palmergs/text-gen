@@ -8,7 +8,11 @@ module Text
       module Result
         class Capitalize < ResultFilter
           def apply(result)
-            transform_text(result, result.text.capitalize)
+            if key == "sentence"
+              transform_text(result, result.text.sub(/\S/, &:upcase))
+            else
+              transform_text(result, result.text.capitalize)
+            end
           end
         end
       end

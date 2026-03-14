@@ -2,6 +2,7 @@
 
 RSpec.describe Text::Gen::Filter do
   let(:result) { Text::Gen::Result.new(text: "hello world", type: :test) }
+  let(:result2) { Text::Gen::Result.new(text: "hello world, John", type: :test) }
 
   describe ".functions" do
     it "returns the result unchanged when filters are empty" do
@@ -10,9 +11,16 @@ RSpec.describe Text::Gen::Filter do
 
     it "applies capitalize filter" do
       filters = [{ "type" => "capitalize" }]
-      output = described_class.functions(result, filters)
-      expect(output.text).to eq("Hello world")
+      output = described_class.functions(result2, filters)
+      expect(output.text).to eq("Hello world, john")
     end
+
+    it "applies capitalize sentence filter" do
+      filters = [{ "type" => "capitalize", "key" => "sentence" }]
+      output = described_class.functions(result2, filters)
+      expect(output.text).to eq("Hello world, John")
+    end
+
 
     it "applies downcase filter" do
       result = Text::Gen::Result.new(text: "HELLO WORLD", type: :test)
