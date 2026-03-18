@@ -12,12 +12,6 @@ RSpec.describe Text::Gen::Filter do
     it "applies capitalize filter" do
       filters = [{ "type" => "capitalize" }]
       output = described_class.functions(result2, filters)
-      expect(output.text).to eq("Hello world, john")
-    end
-
-    it "applies capitalize sentence filter" do
-      filters = [{ "type" => "capitalize", "key" => "sentence" }]
-      output = described_class.functions(result2, filters)
       expect(output.text).to eq("Hello world, John")
     end
 
