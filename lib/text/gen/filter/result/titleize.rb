@@ -18,7 +18,7 @@ module Text
 
           def titleize(str)
             str.split(/\s+/).map.with_index do |word, idx|
-              idx.zero? || !SKIP_WORDS.include?(word) ? word.capitalize : word
+              idx.zero? || !SKIP_WORDS.include?(word) ? word.sub(/\S/, &:upcase) : word
             end.join(" ")
           end
         end
