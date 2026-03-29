@@ -76,8 +76,10 @@ RSpec.describe "Examples from README", type: :feature do
       end
     }
 
-    runner = Text::Gen::Runner.new(key: "fruit", lookup:, filters: [{ "type" => "locale", "key" => "es" }])
-    runner.unique = true
+    runner = Text::Gen::Runner.new(key: "fruit", lookup:, filters: [
+      { "type" => "distinct", "key" => "fruit" },
+      { "type" => "locale", "key" => "es" }
+    ])
 
     results = runner.run(count: 5)
     arr = results.map(&:text)

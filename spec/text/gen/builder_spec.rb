@@ -85,8 +85,7 @@ RSpec.describe Text::Gen::Runner do
     end
 
     it "can generate unique items" do
-      runner = Text::Gen::Runner.new(key: "dwarf", lookup:)
-      runner.unique = true
+      runner = Text::Gen::Runner.new(key: "dwarf", lookup:, filters: [{"type" => "distinct", "key" => "dwarf"}])
       results = runner.run(count: 10)
       expect(results.map(&:to_s)).to eq(results.map(&:to_s).uniq)
       pp results.map(&:to_s)
@@ -99,10 +98,44 @@ RSpec.describe Text::Gen::Runner do
         max_attempts: 100, # increase total attempts
         filters: [{ "type" => "match", "key" => "occupation", "value" => "hunter" }]
       )
-      runner.unique = true
       results = runner.run(count: 1)
       expect(results.map(&:meta).all? { |hsh| hsh["occupation"].include?("hunter") }).to be_truthy
       pp results.map(&:to_s)
+    end
+
+    it "applies segment filters to the referenced builder's output" do
+      greeting = {
+        "meta" => {},
+        "filters" => [],
+        "items" => [
+          { "segments" => [{ "text" => "hello world", "type" => "constant" }], "meta" => {}, "filters" => [] }
+        ]
+      }
+
+      main = {
+        "meta" => {},
+        "filters" => [],
+        "items" => [
+          {
+            "segments" => [
+              { "text" => "greeting", "type" => "reference", "filters" => [{ "type" => "upcase" }] }
+            ],
+            "meta" => {},
+            "filters" => []
+          }
+        ]
+      }
+
+      scoped_lookup = lambda { |key|
+        case key
+        when "greeting" then greeting
+        when "main" then main
+        end
+      }
+
+      runner = Text::Gen::Runner.new(key: "main", lookup: scoped_lookup)
+      results = runner.run(count: 1)
+      expect(results.first.text).to eq("HELLO WORLD")
     end
   end
 end

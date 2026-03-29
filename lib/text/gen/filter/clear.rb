@@ -6,6 +6,8 @@ module Text
       # Clears result meta
       class Clear < Base
         def result(context, result)
+          return result if @depth && context.depth != @depth
+
           new_meta = Text::Gen::Meta.clear_kv(result.meta, key, value)
           return result if new_meta == result.meta
 

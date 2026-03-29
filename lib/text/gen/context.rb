@@ -9,22 +9,33 @@ module Text
       def initialize(store:, filters: nil, meta: nil, max_recursion: 10)
         @depth = 0
         @store = store
-        @filters = (filters || []).map { |hsh| Filter.build(hsh) }.compact
+
+        # Request filters are added to the top level builder
+        @filters = (filters || []).map { |hsh| Filter.build(hsh, 1) }.compact
         @meta = meta
         @keys = []
+        @strategy_stack = []
         @remember = Hash.new { |h, k| h[k] = [] }
         @max_recursion = max_recursion
       end
 
-      def descend!
+      def descend!(builder)
         @depth += 1
+        @keys << builder["key"]
+        @strategy_stack << (builder["strategy"] || "random").split(":", 2)
         raise MaxRecursionError if @depth > @max_recursion
       end
 
-      def with_filters(filters)
+      def ascend!
+        @depth -= 1
+        @keys.pop
+        @strategy_stack.pop
+      end
+
+      def with_filters(filters, offset: 0)
         count = 0
         (filters || []).each do |hsh|
-          filter = Filter.build(hsh)
+          filter = Filter.build(hsh, depth + offset)
           next unless filter
 
           count += 1
@@ -42,11 +53,11 @@ module Text
       end
 
       def current_strategy
-        @strategy || "random"
+        @strategy_stack.last&.first || "random"
       end
 
       def current_modifier
-        @modifier
+        @strategy_stack.last&.[](1)
       end
 
       def remember(result)
@@ -62,13 +73,8 @@ module Text
         @filters.each do |filter|
           builder = filter.builder(self, builder) if filter.respond_to?(:builder)
           return unless builder
+          return builder if builder.is_a?(Text::Gen::Result)
         end
-
-        # We do this here because a filter might change a builder's strategy or modifier
-        @strategy, @modifier = (builder["strategy"] || "random").split(":")
-
-        # We can keep track of keys visited here
-        @keys << builder["key"]
 
         builder
       end

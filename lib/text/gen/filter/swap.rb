@@ -10,9 +10,11 @@ module Text
           "7" => "seven", "8" => "eight", "9" => "nine"
         }.freeze
 
-        def result(_context, result)
+        def result(context, result)
+          return result if @depth && context.depth != @depth
+
           text = result.text
-          text = swap(text, value)
+          text = swap(text, key, value)
           return result if text == result.text
 
           Result.from(result, text:, type: component_key)
@@ -26,7 +28,7 @@ module Text
           arr = str.split(/\s+/)
           arr = arr.map do |s|
             case key
-            when "digit"
+            when "_digit_"
               swap_digit(s)
             else
               swap_any(s, key, val.to_s)

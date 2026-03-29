@@ -23,16 +23,22 @@ module Text
         end
 
         def clear_kv(hsh, key, val)
-          if key == "*" && val == "*"
-            hsh.clear
-          elsif key == "*"
-            hsh.each_value { |arr| arr.delete(val) }
+          return {} if key == "*" && val == "*"
+
+          new_hsh = {}
+          if key == "*"
+            hsh.each_key { |k| new_hsh[k] = hsh[k].dup.reject { |v| v == val } }
           elsif val == "*"
-            hsh.delete(key)
+            hsh.each_key { |k| new_hsh[k] = hsh[k].dup unless k == key }
           else
-            hsh[key]&.delete(val)
+            hsh.each_key do |k|
+              if hsh.key?(k)
+                new_hsh[k] = k == key ? hsh[k].select { |v| v != val } : hsh[k].dup
+              end
+            end
           end
-          hsh
+
+          new_hsh
         end
       end
     end

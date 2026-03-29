@@ -36,7 +36,7 @@ module Text
         builder = @lookup.call(key)
         return not_found(key) unless builder
 
-        add(key, builder)
+        add(key, builder.merge("key" => key.to_s.downcase))
       end
 
       def not_found(key)

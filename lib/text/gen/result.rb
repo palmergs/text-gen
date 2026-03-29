@@ -42,7 +42,7 @@ module Text
       end
 
       def clear_meta(key, val)
-        Text::Gen::Meta.clear_kv(meta, key, val)
+        @meta = Text::Gen::Meta.clear_kv(meta, key, val)
       end
 
       def to_s

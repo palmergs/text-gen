@@ -6,7 +6,9 @@ module Text
       class Titleize < Base
         SKIP_WORDS = Set.new(%w[a an and as at but by for if in of on or the to v via vs])
 
-        def result(_context, result)
+        def result(context, result)
+          return result if @depth && context.depth != @depth
+
           text = result.text
           text = titleize(text)
           return result if text == result.text

@@ -5,6 +5,8 @@ module Text
     module Filter
       class Downcase < Base
         def result(context, result)
+          return result if @depth && context.depth != @depth
+
           text = result.text
           text = text.downcase
           return result if text == result.text

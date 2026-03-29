@@ -4,7 +4,9 @@ module Text
   module Gen
     module Filter
       class Meta < Base
-        def result(_context, result)
+        def result(context, result)
+          return result if @depth && context.depth != @depth
+
           new_meta = Text::Gen::Meta.append_kv(result.meta.dup, key, meta_value(result))
           return result if new_meta == result.meta
 

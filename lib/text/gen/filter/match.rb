@@ -4,7 +4,8 @@ module Text
   module Gen
     module Filter
       class Match < Base
-        def result(_context, result)
+        def result(context, result)
+          return result if @depth && context.depth != @depth
           return nil if result.nil?
           return result if value == "*" && result.meta.key?(key)
           return result if key == "*" && result.meta.values.any? { |arr| arr.include?(value) }

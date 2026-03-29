@@ -8,12 +8,10 @@ module Text
     # Runner generates results from the builder that is found with the given key.
     class Runner
       attr_reader :key, :lookup, :max_attempts, :max_recursion, :filters, :meta
-      attr_accessor :unique
 
       def initialize(key:, lookup:, max_recursion: 10, max_attempts: 10, filters: [], meta: {})
         @key = key.to_s.downcase
         @lookup = lookup
-        @unique = false
         @filters = filters
         @meta = meta
         @max_attempts = max_attempts
@@ -25,25 +23,23 @@ module Text
         builder = store.fetch(key)
         raise NoBuilderMatched, "{builder `#{key}` not found}" unless builder
 
-        ResultAccumulator.accumulate(unique:, count:, max_attempts:) do
-          context = Context.new(store:, filters:, meta:, max_recursion:)
-          context.with_filters(builder["filters"]) do
-            run_builder(context, builder)
-          end
+        context = Context.new(store:, filters:, meta:, max_recursion:)
+        ResultAccumulator.accumulate(count:, max_attempts:) do
+          run_builder(context, builder)
         end
       end
 
       # A builder is hash with a key field, items, filters, and meta
       def run_builder(context, builder)
-        context.descend!
-        builder = context.apply_builder_filters(builder)
-        return unless builder
-
-        # Filter mapping of builder to result is allowed
-        return builder if builder.is_a?(Result)
-
+        context.descend!(builder)
         context.with_filters(builder["filters"]) do
-          result = run_items(context, builder["items"])
+          builder = context.apply_builder_filters(builder)
+          return unless builder
+
+          # Filter mapping of builder to result is allowed
+          return builder if builder.is_a?(Result)
+
+          result = builder.is_a?(Result) ? builder : run_items(context, builder["items"])
           return unless result
 
           result.merge_meta(builder["meta"])
@@ -52,6 +48,8 @@ module Text
 
           context.remember(result)
         end
+      ensure
+        context.ascend!
       end
 
       def run_items(context, items)
@@ -73,7 +71,9 @@ module Text
           weight = item["weight"]&.to_i || 100
           next unless rand(100) < weight.clamp(1, 100)
 
-          run_item(context, item)
+          ResultAccumulator.accumulate(count: 1, max_attempts: @max_attempts) do
+            run_item(context, item)
+          end.first
         end
 
         results = results.compact
@@ -183,7 +183,8 @@ module Text
         builder = context.store.fetch(key)
         return unless builder
 
-        context.with_filters(seg["filters"]) do
+        # Offset by one to ensure the segment filters are applied to the builder
+        context.with_filters(seg["filters"], offset: 1) do
           run_builder(context, builder)
         end
       end

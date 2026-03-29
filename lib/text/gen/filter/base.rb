@@ -6,8 +6,9 @@ module Text
       # Base class for all filters
       # Provides common utilities and template method pattern
       class Base
-        def initialize(filter)
+        def initialize(filter, depth)
           @filter = filter
+          @depth = depth
         end
 
         def component_key

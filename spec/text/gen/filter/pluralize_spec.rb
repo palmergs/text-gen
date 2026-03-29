@@ -1,0 +1,95 @@
+# frozen_string_literal: true
+
+RSpec.describe Text::Gen::Filter::Pluralize do
+  let(:context) { nil }
+
+  def make_filter
+    described_class.new({ "type" => "pluralize" }, nil)
+  end
+
+  def make_result(text, multiplier: 1)
+    Text::Gen::Result.new(text:, type: :test, multiplier:)
+  end
+
+  describe "#result" do
+    context "when multiplier > 1" do
+      it "pluralizes a regular noun" do
+        result = make_filter.result(context, make_result("2 sword", multiplier: 2))
+        expect(result.text).to eq("2 swords")
+      end
+
+      it "pluralizes -y words to -ies" do
+        result = make_filter.result(context, make_result("3 berry", multiplier: 3))
+        expect(result.text).to eq("3 berries")
+      end
+
+      it "pluralizes -s words with -es" do
+        result = make_filter.result(context, make_result("2 boss", multiplier: 2))
+        expect(result.text).to eq("2 bosses")
+      end
+
+      it "pluralizes -ch words with -es" do
+        result = make_filter.result(context, make_result("2 torch", multiplier: 2))
+        expect(result.text).to eq("2 torches")
+      end
+
+      it "handles exception: foot -> feet" do
+        result = make_filter.result(context, make_result("2 foot", multiplier: 2))
+        expect(result.text).to eq("2 feet")
+      end
+
+      it "handles exception: child -> children" do
+        result = make_filter.result(context, make_result("3 child", multiplier: 3))
+        expect(result.text).to eq("3 children")
+      end
+
+      it "handles exception: dwarf -> dwarves" do
+        result = make_filter.result(context, make_result("4 dwarf", multiplier: 4))
+        expect(result.text).to eq("4 dwarves")
+      end
+
+      it "handles exception: elf -> elves" do
+        result = make_filter.result(context, make_result("2 elf", multiplier: 2))
+        expect(result.text).to eq("2 elves")
+      end
+
+      it "handles exception: die -> dice" do
+        result = make_filter.result(context, make_result("6 die", multiplier: 6))
+        expect(result.text).to eq("6 dice")
+      end
+    end
+
+    context "when multiplier is 1" do
+      it "parses the number from the text to determine pluralization" do
+        result = make_filter.result(context, make_result("3 coin"))
+        expect(result.text).to eq("3 coins")
+      end
+
+      it "does not pluralize when text number is 1" do
+        original = make_result("1 sword")
+        result = make_filter.result(context, original)
+        expect(result).to be(original)
+      end
+
+      it "does not pluralize single-word text" do
+        original = make_result("sword")
+        result = make_filter.result(context, original)
+        expect(result).to be(original)
+      end
+
+      it "uses SINGLE words (a, an, the) as singular indicators" do
+        original = make_result("a sword")
+        result = make_filter.result(context, original)
+        expect(result).to be(original)
+      end
+    end
+
+    it "returns a new Result with component_key type when text changes" do
+      filter = make_filter
+      original = make_result("2 coin", multiplier: 2)
+      result = filter.result(context, original)
+      expect(result).not_to be(original)
+      expect(result.type).to eq("function:pluralize")
+    end
+  end
+end

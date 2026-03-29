@@ -5,16 +5,15 @@ module Text
     # ResultAccumulator handles accumulating results with attempt tracking
     class ResultAccumulator
       class << self
-        def accumulate(unique:, count:, max_attempts:, &)
-          new(unique: unique, count: count, max_attempts: max_attempts).accumulate(&)
+        def accumulate(count:, max_attempts:, &)
+          new(count: count, max_attempts: max_attempts).accumulate(&)
         end
       end
 
-      def initialize(unique:, count:, max_attempts:)
-        @unique = unique
+      def initialize(count:, max_attempts:)
         @count = [count, 1].max
         @max_attempts = [max_attempts, 1].max
-        @results = unique ? {} : []
+        @results = []
         @attempts = max_attempts * count
       end
 
@@ -27,17 +26,13 @@ module Text
           raise MaxAttemptsError if @attempts.zero?
         end
 
-        @results.map { |_, v| v }
+        @results
       end
 
       private
 
       def add_result(result)
-        if @unique
-          @results[result.text] = result
-        else
-          @results << [result.text, result]
-        end
+        @results << result
       end
     end
   end

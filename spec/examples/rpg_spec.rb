@@ -81,7 +81,7 @@ RSpec.describe "Example D&D-style attributes", type: :feature do
     results = runner.run
     puts "D&D Character Attributes:"
     results.each do |result|
-      puts "#{result.text} (value: #{result.value})"
+      puts "#{result.text} (value: #{result.value})\n"
     end
   end
 end

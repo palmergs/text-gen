@@ -4,7 +4,9 @@ module Text
   module Gen
     module Filter
       class Capitalize < Base
-        def result(_context, result)
+        def result(context, result)
+          return result if @depth && context.depth != @depth
+
           text = result.text
           text = key == "force" ? text.capitalize : text.sub(/\S/, &:upcase)
           return result if text == result.text

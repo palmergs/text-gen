@@ -11,10 +11,10 @@ module Text
           Base.subclasses
         end
 
-        def build(hsh_or_key)
+        def build(hsh_or_key, depth)
           hsh = hsh_or_key.is_a?(Hash) ? hsh_or_key : key_to_hsh(hsh_or_key)
           filter_class = available_filters.find { |f| f.filter_name == hsh["type"] }
-          filter_class.new(hsh) if filter_class
+          filter_class.new(hsh, depth) if filter_class
         end
 
         def key_to_hsh(key)

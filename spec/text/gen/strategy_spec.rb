@@ -30,9 +30,9 @@ RSpec.describe Text::Gen::Runner do
       {
         "strategy" => "weighted",
         "items" => [
-          { "segments" => [{ "text" => "copper" }], "weight" => 1000, "value" => 1 },
+          { "segments" => [{ "text" => "copper" }], "weight" => 500, "value" => 1 },
           { "segments" => [{ "text" => "silver" }], "weight" => 100, "value" => 10 },
-          { "segments" => [{ "text" => "gold" }], "weight" => 10, "value" => 100 },
+          { "segments" => [{ "text" => "gold" }], "weight" => 20, "value" => 100 },
           { "segments" => [{ "text" => "platinum" }], "weight" => 2, "value" => 500 }
         ]
       }

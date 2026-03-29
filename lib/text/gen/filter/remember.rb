@@ -3,8 +3,10 @@
 module Text
   module Gen
     module Filter
-      class Remember
+      class Remember < Base
         def result(context, result)
+          return result if @depth && context.depth != @depth
+
           previous = context.remembered(key)
           return previous.sample unless previous.nil? || previous.empty?
 

@@ -5,7 +5,8 @@ module Text
     module Filter
       class Censor < Base
         def result(context, result)
-          return result if lookup.nil? || key.nil?
+          return result if @depth && context.depth != @depth
+          return result if key.nil?
 
           builder = context.store.fetch(key)
           return result unless builder
@@ -13,7 +14,7 @@ module Text
           # Build a list of censor texts
           runner = Text::Gen::Runner.new(key:, lookup: nil)
           censor = Context.new(context.store)
-          list = builer["items"].map do |item|
+          list = builder["items"].map do |item|
             runner.run_item(censor, item)&.text
           end.compact.uniq
 

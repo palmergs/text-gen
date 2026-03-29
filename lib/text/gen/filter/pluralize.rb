@@ -26,7 +26,9 @@ module Text
 
         SINGLE = Set.new(%w[a an the this his her its my your our that their])
 
-        def result(_context, result)
+        def result(context, result)
+          return result if @depth && context.depth != @depth
+
           text = result.text
           text = pluralize(text, result.multiplier)
           return result if text == result.text

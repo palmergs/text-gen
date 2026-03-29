@@ -137,5 +137,6 @@ RSpec.describe "Generate Tolkeinesque Dwarf Names" do
     )
     results = runner.run(count: 5)
     puts results.map(&:text).join("\n")
+    expect(results.first.text).to match /son of Thorin$/
   end
 end
