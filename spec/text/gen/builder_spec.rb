@@ -97,7 +97,7 @@ RSpec.describe Text::Gen::Runner do
         key: "dwarf",
         lookup:,
         max_attempts: 100, # increase total attempts
-        request_filters: [{ "type" => "match", "key" => "occupation", "value" => "hunter" }]
+        filters: [{ "type" => "match", "key" => "occupation", "value" => "hunter" }]
       )
       runner.unique = true
       results = runner.run(count: 1)

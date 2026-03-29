@@ -7,109 +7,109 @@ module Text
   module Gen
     # Runner generates results from the builder that is found with the given key.
     class Runner
-      attr_reader :key, :lookup, :max_attempts, :max_recursion
-      attr_accessor :unique, :store
+      attr_reader :key, :lookup, :max_attempts, :max_recursion, :filters, :meta
+      attr_accessor :unique
 
-      def initialize(key:, lookup:, max_recursion: 10, max_attempts: 10, request_filters: [])
+      def initialize(key:, lookup:, max_recursion: 10, max_attempts: 10, filters: [], meta: {})
         @key = key.to_s.downcase
         @lookup = lookup
-        @store = Store.new
         @unique = false
-        @request_filters = request_filters
+        @filters = filters
+        @meta = meta
         @max_attempts = max_attempts
         @max_recursion = max_recursion
-        populate_replace
-      end
-
-      def unique?
-        @unique
-      end
-
-      def populate_replace
-        @request_filters.each do |f|
-          store.add(f["key"], Filter.constant_builder(f["key"], f["value"])) if f["type"] == "replace"
-        end
       end
 
       def run(count: 1)
-        builder = fetch_builder(key)
-        return Array.new(count, error_result("{builder `#{key}` not found}")) unless builder
+        store = Store.new(lookup)
+        builder = store.fetch(key)
+        raise NoBuilderMatched, "{builder `#{key}` not found}" unless builder
 
-        ResultAccumulator.accumulate(unique: unique?, count: count, max_attempts: max_attempts) do
-          run_builder(key, builder, @request_filters, 0)
-        end
-      end
-
-      def investigate
-        visit_and_recurse(key, 0).sort.uniq
-      end
-
-      # Returns a hash of all available filters with their parameters.
-      # Filters requiring explicit parameters will have an array of parameter names.
-      # Filters without parameters will have an empty array.
-      def available_filters
-        Filter.available_filters
-      end
-
-      def visit_and_recurse(key, depth)
-        depth += 1
-        raise MaxRecursionError if depth > max_recursion
-
-        builder = fetch_builder(key)
-        keys = [key]
-        builder["items"].each do |item|
-          item["segments"].each do |segment|
-            if segment["type"] == "reference"
-              keys << segment["text"]
-              keys += visit_and_recurse(segment["text"], depth)
-            end
+        ResultAccumulator.accumulate(unique:, count:, max_attempts:) do
+          context = Context.new(store:, filters:, meta:, max_recursion:)
+          context.with_filters(builder["filters"]) do
+            run_builder(context, builder)
           end
         end
-        keys
-      rescue => e
-        [key]
-      end
-
-      def fetch_builder(key)
-        builder = @store.find(key) || lookup.call(key)
-        @store.add(key, builder)
-        builder
       end
 
       # A builder is hash with a key field, items, filters, and meta
-      def run_builder(key, builder, filters, depth)
-        depth += 1
-        raise MaxRecursionError if depth > max_recursion
+      def run_builder(context, builder)
+        context.descend!
+        builder = context.apply_builder_filters(builder)
+        return unless builder
 
-        current_filters = merge_filters(builder, filters)
-        current_items = apply_item_filters(builder["items"], current_filters)
-        result = run_items(key, builder, current_items, current_filters, builder["meta"], depth)
-        return unless result
+        # Filter mapping of builder to result is allowed
+        return builder if builder.is_a?(Result)
 
-        result.merge_meta(builder["meta"])
-        result = apply_result_function(result, current_filters)
-        apply_result_filters(result, current_filters)
-      end
+        context.with_filters(builder["filters"]) do
+          result = run_items(context, builder["items"])
+          return unless result
 
-      def error_result(text = "{error}")
-        Result.new(text:, type: :error)
-      end
+          result.merge_meta(builder["meta"])
+          result = context.apply_result_filters(result)
+          return unless result
 
-      def run_items(key, builder, items, filters, meta, depth)
-        strategy, modifier = (builder["strategy"] || "random").split(":")
-        case strategy
-        when "sequence"
-          run_item_sequence(key, modifier, items, filters, meta, depth)
-        when "weighted"
-          run_weighted_items(key, modifier, items, meta, depth)
-        else
-          run_random_item(key, modifier, items, meta, depth)
+          context.remember(result)
         end
-      rescue StandardError => e
-        error_result("{#{e.class.name}:#{e.message}}")
       end
 
-      def random_item(dice, items)
+      def run_items(context, items)
+        items = context.apply_item_list_filters(items)
+        return if items.empty?
+
+        case context.current_strategy
+        when "sequence"
+          run_item_sequence(context, items)
+        when "weighted"
+          run_weighted_items(context, items)
+        else
+          run_random_item(context, items)
+        end
+      end
+
+      def run_item_sequence(context, items)
+        results = items.map do |item|
+          weight = item["weight"]&.to_i || 100
+          next unless rand(100) < weight.clamp(1, 100)
+
+          run_item(context, item)
+        end
+
+        results = results.compact
+        return if results.empty?
+
+        Result.merge(results, separator: context.current_modifier, type: :sequence)
+      end
+
+      def run_weighted_items(context, items)
+        total_weight = items.sum { |item| [item.fetch("weight", 1).to_i, 1].max }
+        dice = context.current_modifier
+        rand_weight = if dice.nil? || dice.empty? || dice == "*"
+                        rand(total_weight)
+                      else
+                        total, count = random_from_dice(dice)
+                        total - count # convert to 0-indexed
+                      end
+        return if rand_weight > total_weight
+
+        current_weight = 0
+        item = items.find do |item|
+          current_weight += [item.fetch("weight", 1).to_i, 1].max
+          current_weight > rand_weight
+        end
+
+        run_item(context, item)
+      end
+
+      def run_random_item(context, items)
+        item = random_item(items, dice: context.current_modifier)
+        return unless item
+
+        run_item(context, item)
+      end
+
+      def random_item(items, dice: nil)
         return items.sample if dice.nil? || dice.empty? || dice == "*"
 
         total, count = random_from_dice(dice)
@@ -119,83 +119,52 @@ module Text
         items[index]
       end
 
-      def run_random_item(key, dice, items, meta, depth)
-        item = random_item(dice, items)
-        result = run_item(key, item, depth)
-        return unless result
+      def run_item(context, item)
+        item = context.apply_item_filters(item)
+        return unless item
 
-        result.merge_meta(meta)
-        result
+        # Filter mapping of item to result is allowed
+        return item if item.is_a?(Result)
+
+        context.with_filters(item["filters"]) do
+          results = item["segments"].map { |seg| run_segment(context, seg) }.compact
+          return if results.empty?
+
+          Result.merge(results,
+                       value: item["value"],
+                       multiplier: item["multiplier"],
+                       meta: item["meta"],
+                       type: context.current_key)
+        end
       end
 
-      def run_item_sequence(key, separator, items, filters, meta, depth)
-        results = items.map do |item|
-          weight = item["weight"]&.to_i || 100
-          next unless rand(100) < weight.clamp(1, 100)
+      def run_segment(context, seg)
+        # Note, a filter may expand a segment into multiple segments
+        segments = context.apply_segment_filters(seg)
+        return if segments.nil?
 
-          run_item(key, item, depth)
-        end
+        # Filter mapping of segment to result is allowed
+        return segments if segments.is_a?(Result)
 
-        results = results.compact
+        results = segments.map { |seg| run_simple_segment(context, seg) }.compact
         return if results.empty?
 
-        Result.merge(results, separator: separator || "", meta:, type: :sequence)
+        return results[0] if results.length == 1
+
+        Result.merge(results, type: "segment expansion")
       end
 
-      def run_weighted_items(key, dice, items, meta, depth)
-        total_weight = items.sum { |item| [item.fetch("weight", 1).to_i, 1].max }
-        rand_weight = if dice.nil? || dice.empty? || dice == "*"
-          rand(total_weight)
-        else
-          total, count = random_from_dice(dice)
-          total - count # convert to 0-indexed
-        end
-        return if rand_weight > total_weight
-
-        current_weight = 0
-        item = items.find do |item|
-          current_weight += [item.fetch("weight", 1).to_i, 1].max
-          current_weight > rand_weight
-        end
-        result = run_item(key, item, depth)
-        return unless result
-
-        result.merge_meta(meta)
-        result
-      end
-
-      def run_item(key, item, depth)
-        results = item["segments"].map { |seg| run_segment(seg, depth) }
-        result = Result.merge(results,
-                              value: item["value"],
-                              multiplier: item["multiplier"],
-                              meta: item["meta"],
-                              type: key)
-        result = apply_result_function(result, item["filters"])
-        apply_result_filters(result, item["filters"])
-      end
-
-      def run_segment(seg, depth)
+      def run_simple_segment(context, seg)
         case seg["type"]
         when "dice"
           run_dice_segment(seg)
         when "number"
           run_number_segment(seg)
         when "reference"
-          run_reference_segment(seg, depth)
+          run_reference_segment(context, seg)
         else
           Result.new(text: seg["text"], value: seg["value"], type: :constant)
         end
-      end
-
-      def random_from_dice(text)
-        rolled = DiceNomShim.roll(text)
-        parsed = JSON.parse(rolled).first["lhs"]
-
-        # Keep tracks the dice that weren't discarded
-        count = parsed["values"].select {|v| v["keep"] }.count
-        total = parsed["total"]
-        [total, count]
       end
 
       def run_dice_segment(seg)
@@ -208,56 +177,25 @@ module Text
         Result.new(text: num.to_s, multiplier: num, type: :number)
       end
 
-      def run_reference_segment(seg, depth)
+      def run_reference_segment(context, seg)
         key = seg["text"]
-        run_builder(key, fetch_builder(key), seg.fetch("filters", []), depth)
-      end
 
-      def apply_result_filters(result, filters)
-        result = Filter.result_select(result, filters)
-        result = Filter.result_reject(result, filters) if result
-        result
-      end
+        builder = context.store.fetch(key)
+        return unless builder
 
-      def apply_result_function(result, filters)
-        Filter.functions(result, filters, lookup: lookup)
-      end
-
-      def merge_filters(builder, filters)
-        builder.key?("filters") ? builder["filters"] + filters : filters
-      end
-
-      def apply_item_filters(items, filters)
-        items = Filter.filter_locale(items, @request_filters + filters)
-        items = Filter.filter_select(items, filters)
-        items = Filter.filter_reject(items, filters)
-        raise FilterError if items.empty?
-
-        items
-      end
-
-      def to_h
-        {
-          "key" => key,
-          "request_filters" => request_filters,
-          "request_meta" => request_meta,
-          "store" => store.to_h
-        }
-      end
-
-      class << self
-        def from_hash(hash)
-          runner = Runner.new(
-            key: hash["key"],
-            request_filters: hash.fetch("request_filters", [])
-          )
-
-          hash.fetch("store", {}).each do |k, b|
-            runner.store.add(k, b)
-          end
-
-          runner
+        context.with_filters(seg["filters"]) do
+          run_builder(context, builder)
         end
+      end
+
+      def random_from_dice(text)
+        rolled = DiceNomShim.roll(text)
+        parsed = JSON.parse(rolled).first["lhs"]
+
+        # Keep tracks the dice that weren't discarded
+        count = parsed["values"].select { |v| v["keep"] }.count
+        total = parsed["total"]
+        [total, count]
       end
     end
   end

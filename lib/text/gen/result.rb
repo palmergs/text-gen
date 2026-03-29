@@ -30,35 +30,19 @@ module Text
       end
 
       def merge_all_meta(results)
-        return unless results
-
-        results.each do |r|
-          r.meta.each { |k, v| merge_kv(k, v) }
-        end
+        (results || []).each { |r| @meta = Text::Gen::Meta.merge_meta(meta, r.meta) }
       end
 
       def merge_meta(hsh)
-        return unless hsh
-
-        hsh.each { |k, v| merge_kv(k, v) }
+        @meta = Text::Gen::Meta.merge_meta(meta, hsh)
       end
 
       def merge_kv(key, val)
-        key = key.to_s.downcase
-        arr = val.is_a?(Array) ? val : Array(val)
-        meta[key] = meta.key?(key) ? (meta[key] + arr).uniq : arr.dup
+        Text::Gen::Meta.append_kv(meta, key, val)
       end
 
       def clear_meta(key, val)
-        if key == "*" && val == "*"
-          @meta = {}
-        elsif key == "*"
-          @meta.each_value { |v| v.delete(val) }
-        elsif val == "*"
-          @meta.delete(key)
-        else
-          @meta[key]&.delete(val)
-        end
+        Text::Gen::Meta.clear_kv(meta, key, val)
       end
 
       def to_s
@@ -66,12 +50,13 @@ module Text
       end
 
       class << self
-        def from(text:, type:, result:, value: nil, multiplier: nil)
+        def from(result, type:, text: nil, value: nil, multiplier: nil, meta: nil)
+          text ||= result.text
           value ||= result.value
           multiplier ||= result.multiplier
           new(text:, type:, value:, multiplier:).tap do |s|
             s.components.append(result)
-            s.merge_meta(result.meta)
+            s.merge_meta(meta || result.meta)
           end
         end
 

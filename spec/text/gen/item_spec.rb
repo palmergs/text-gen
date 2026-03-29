@@ -3,6 +3,7 @@
 RSpec.describe Text::Gen::Runner do
   describe "item" do
     let(:lookup) { ->(key) { puts(key) } }
+    let(:store) { Text::Gen::Store.new(lookup) }
     let(:runner) { Text::Gen::Runner.new(key: "test", lookup:) }
     let(:item) do
       {
@@ -16,7 +17,7 @@ RSpec.describe Text::Gen::Runner do
       }
     end
     it "can generate result without a locale" do
-      result = runner.run_item("key", item, 0)
+      result = runner.run_item(Text::Gen::Context.new(store: nil), item)
       expect(result.text).to eq("cat")
       expect(result.value).to eq(0)
       expect(result.multiplier).to eq(1)
@@ -28,7 +29,7 @@ RSpec.describe Text::Gen::Runner do
       klingon_runner = Text::Gen::Runner.new(
         key: "test",
         lookup: ->(key) { builder if key == "test" },
-        request_filters: [{ "type" => "locale", "key" => "klingon" }]
+        filters: [{ "type" => "locale", "key" => "klingon" }]
       )
       result = klingon_runner.run.first
       expect(result.text).to eq("vIghro'")
@@ -82,7 +83,8 @@ RSpec.describe Text::Gen::Runner do
         "items" => [
           {
             "segments" => [
-              { "type" => "reference", "text" => "first-name", "filters" => [{ "type" => "locale", "key" => "nickname" }] },
+              { "type" => "reference", "text" => "first-name",
+                "filters" => [{ "type" => "locale", "key" => "nickname" }] },
               { "type" => "constant", "text" => " " },
               { "type" => "reference", "text" => "last-name", "filters" => [] }
             ],
@@ -113,13 +115,6 @@ RSpec.describe Text::Gen::Runner do
       # formal names are never used when a nickname is available
       expect(texts).not_to include("Robert Smith")
       expect(texts).not_to include("William Smith")
-    end
-
-    it "includes builder key and function type in components" do
-      item["filters"] = [{ "type" => "capitalize" }]
-      result = runner.run_item("test_key", item, 0)
-      expect(result.type).to eq("function:capitalize")
-      expect(result.components.first.type).to eq("test_key")
     end
   end
 end

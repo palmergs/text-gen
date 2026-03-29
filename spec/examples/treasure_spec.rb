@@ -140,7 +140,7 @@ RSpec.describe "Example treasure generation", type: :feature do
     runner = Text::Gen::Runner.new(
       key: "treasure-container",
       lookup:,
-      request_filters: [
+      filters: [
         { "type" => "exclude", "key" => "material", "value" => "gold" },
         { "type" => "exclude", "key" => "material", "value" => "platinum" }
       ]
@@ -151,8 +151,8 @@ RSpec.describe "Example treasure generation", type: :feature do
   end
 
   it "can return a list of references used in the builder" do
-    runner = Text::Gen::Runner.new(key: "treasure-container", lookup:,)
-    keys = runner.investigate
-    puts "Buidlers by key: #{ keys }"
+    investigator = Text::Gen::Investigator.new(key: "treasure-container", lookup:)
+    keys = investigator.investigate
+    puts "Buidlers by key: #{keys}"
   end
 end

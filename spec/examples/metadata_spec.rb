@@ -170,7 +170,7 @@ RSpec.describe "Metadata" do
       key: "city-name",
       lookup:,
       max_attempts: 30,
-      request_filters: [{ "type" => "match", "key" => "location", "value" => "coast" }]
+      filters: [{ "type" => "match", "key" => "location", "value" => "coast" }]
     )
     results = runner.run(count: 10)
     results.each do |r|
@@ -184,7 +184,7 @@ RSpec.describe "Metadata" do
       key: "city-name",
       lookup:,
       max_attempts: 30,
-      request_filters: [
+      filters: [
         { "type" => "exclude", "key" => "location", "value" => "coast" },
         { "type" => "exclude", "key" => "location", "value" => "river" }
       ]

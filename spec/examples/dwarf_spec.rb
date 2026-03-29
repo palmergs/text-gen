@@ -133,7 +133,7 @@ RSpec.describe "Generate Tolkeinesque Dwarf Names" do
     runner = Text::Gen::Runner.new(
       key: "dwarf-with-parent",
       lookup:,
-      request_filters: [{ "type" => "replace", "key" => "dwarf-parent", "value" => "son of Thorin" }]
+      filters: [{ "type" => "replace", "key" => "dwarf-parent", "value" => "son of Thorin" }]
     )
     results = runner.run(count: 5)
     puts results.map(&:text).join("\n")

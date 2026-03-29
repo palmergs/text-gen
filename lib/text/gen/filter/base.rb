@@ -6,33 +6,35 @@ module Text
       # Base class for all filters
       # Provides common utilities and template method pattern
       class Base
-        attr_reader :filter, :lookup
-
-        def initialize(filter = {}, lookup: nil)
+        def initialize(filter)
           @filter = filter
-          @lookup = lookup
-        end
-
-        # Template method - must be implemented by subclasses
-        def apply(input)
-          raise NotImplementedError, "Subclasses must implement #apply"
         end
 
         def component_key
-          "function:#{ type }"
+          "function:#{type}"
         end
 
         # Shared utilities
         def key
-          filter["key"]
+          return @key if defined?(@key)
+
+          @key = @filter["key"].nil? || @filter["key"].empty? ? nil : @filter["key"]
         end
 
         def value
-          filter["value"]
+          return @value if defined?(@value)
+
+          @value = @filter["value"].nil? || @filter["value"].empty? ? nil : @filter["value"]
         end
 
         def type
-          filter["type"]
+          @type ||= @filter["type"]
+        end
+
+        class << self
+          def filter_name
+            @filter_name ||= name.split("::").last.downcase
+          end
         end
       end
     end

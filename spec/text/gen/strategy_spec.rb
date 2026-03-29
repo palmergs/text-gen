@@ -9,16 +9,16 @@ RSpec.describe Text::Gen::Runner do
           { "segments" => [{ "text" => "three" }] },
           { "segments" => [{ "text" => "four" }] },
           { "segments" => [{ "text" => "five" }] },
-          { "segments" => [{ "text" => "six" }] },
+          { "segments" => [{ "text" => "six" }] }
         ]
       }
     end
-    let(:lookup) { ->(key) { random } }
-    let(:runner) { Text::Gen::Runner.new(key: "random", lookup:)}
+    let(:lookup) { ->(_key) { random } }
+    let(:runner) { Text::Gen::Runner.new(key: "random", lookup:) }
 
     it "generates a bell curve using dice" do
       results = runner.run(count: 1000)
-      hsh = results.each_with_object(Hash.new {|h, k| h[k] = 0 }) do |item, acc|
+      hsh = results.each_with_object(Hash.new { |h, k| h[k] = 0 }) do |item, acc|
         acc[item.text] += 1
       end
       pp hsh
@@ -37,7 +37,7 @@ RSpec.describe Text::Gen::Runner do
         ]
       }
     end
-    let(:lookup) { ->(key) { weighted } }
+    let(:lookup) { ->(_key) { weighted } }
     let(:runner) { Text::Gen::Runner.new(key: "weighted", lookup:) }
 
     it "selected high weight items more often than low weight items" do
@@ -60,11 +60,11 @@ RSpec.describe Text::Gen::Runner do
         "items" => [
           { "segments" => [{ "text" => "very bad" }], "weight" => 1 },
           { "segments" => [{ "text" => "common" }], "weight" => 10 },
-          { "segments" => [{ "text" => "can't happen" }], "weight" => 1 },
+          { "segments" => [{ "text" => "can't happen" }], "weight" => 1 }
         ]
       }
     end
-    let(:lookup) { ->(key) { weighted_with_dice } }
+    let(:lookup) { ->(_key) { weighted_with_dice } }
     let(:runner) { Text::Gen::Runner.new(key: "weighted_with_dice", lookup:) }
 
     it "weighted with random can exclude values outside the dice range" do
@@ -89,7 +89,7 @@ RSpec.describe Text::Gen::Runner do
               { "text" => "3d6", "type" => "dice" },
               { "text" => " Strength", "type" => "constant" }
             ],
-            "weight" => 100,
+            "weight" => 100
           },
           {
             "segments" => [
@@ -123,7 +123,7 @@ RSpec.describe Text::Gen::Runner do
           },
           {
             "segments" => ["psionic"],
-            "weight" => 30,
+            "weight" => 30
           }
         ]
       }
