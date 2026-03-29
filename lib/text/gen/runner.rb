@@ -32,20 +32,31 @@ module Text
       # A builder is hash with a key field, items, filters, and meta
       def run_builder(context, builder)
         context.descend!(builder)
+        checkpoint = context.remember_checkpoint
         context.with_filters(builder["filters"]) do
           builder = context.apply_builder_filters(builder)
-          return unless builder
+          unless builder
+            context.restore_remember(checkpoint)
+            return
+          end
 
           # Filter mapping of builder to result is allowed
           return builder if builder.is_a?(Result)
 
           result = builder.is_a?(Result) ? builder : run_items(context, builder["items"])
-          return unless result
+          unless result
+            context.restore_remember(checkpoint)
+            return
+          end
 
           result.merge_meta(builder["meta"])
           result = context.apply_result_filters(result)
-          return unless result
+          unless result
+            context.restore_remember(checkpoint)
+            return
+          end
 
+          context.restore_remember(checkpoint)
           context.remember(result)
         end
       ensure
@@ -127,8 +138,8 @@ module Text
         return item if item.is_a?(Result)
 
         context.with_filters(item["filters"]) do
-          results = item["segments"].map { |seg| run_segment(context, seg) }.compact
-          return if results.empty?
+          results = item["segments"].map { |seg| run_segment(context, seg) }
+          return if results.any?(&:nil?) || results.empty?
 
           Result.merge(results,
                        value: item["value"],

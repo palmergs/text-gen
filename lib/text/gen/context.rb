@@ -15,7 +15,7 @@ module Text
         @meta = meta
         @keys = []
         @strategy_stack = []
-        @remember = Hash.new { |h, k| h[k] = [] }
+        @remembered = []
         @max_recursion = max_recursion
       end
 
@@ -42,10 +42,11 @@ module Text
           @filters << filter
         end
 
-        result = yield
-
-        @filters.pop(count)
-        result
+        begin
+          yield
+        ensure
+          @filters.pop(count)
+        end
       end
 
       def current_key
@@ -61,12 +62,21 @@ module Text
       end
 
       def remember(result)
-        @remember[current_key] << result
+        @remembered << [current_key, result]
         result
       end
 
       def remembered(key = nil)
-        @remember[key || current_key]
+        key ||= current_key
+        @remembered.select {|k, _r| k == key }.map(&:last)
+      end
+
+      def remember_checkpoint
+        @remembered.length
+      end
+
+      def restore_remember(checkpoint)
+        @remembered = @remembered[0...checkpoint]
       end
 
       def apply_builder_filters(builder)
