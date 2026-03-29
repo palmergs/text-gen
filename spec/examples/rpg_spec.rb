@@ -4,11 +4,12 @@ require "spec_helper"
 
 RSpec.describe "Example D&D-style attributes", type: :feature do
   # Helper to convert simple item format to full segment format
-  def build_item(segments:, meta: {}, value: nil, weight: 1)
+  def build_item(segments:, meta: {}, multiplier: 1, value: nil, weight: 1)
     item = {
       "segments" => Text::Gen::Segment::Parser.parse(segments),
       "meta" => meta,
       "filters" => [],
+      "multiplier" => multiplier,
       "weight" => weight
     }
     item["value"] = value if value
@@ -45,22 +46,22 @@ RSpec.describe "Example D&D-style attributes", type: :feature do
     build_builder(
       strategy: "random:6d6^3", # Pick highest 3 of 6
       items: [
-        build_item(segments: "3 (-3)", value: 3, weight: 1, meta: { "bonus" => -3 }),
-        build_item(segments: "4 (-2)", value: 4, weight: 1, meta: { "bonus" => -2 }),
-        build_item(segments: "5 (-2)", value: 5, weight: 1, meta: { "bonus" => -2 }),
-        build_item(segments: "6 (-1)", value: 6, weight: 1, meta: { "bonus" => -1 }),
-        build_item(segments: "7 (-1)", value: 7, weight: 1, meta: { "bonus" => -1 }),
-        build_item(segments: "8 (-1)", value: 8, weight: 1, meta: { "bonus" => -1 }),
-        build_item(segments: "9", value: 9, weight: 1, meta: { "bonus" => 0 }),
-        build_item(segments: "10", value: 10, weight: 1, meta: { "bonus" => 0 }),
-        build_item(segments: "11", value: 11, weight: 1, meta: { "bonus" => 0 }),
-        build_item(segments: "12", value: 12, weight: 1, meta: { "bonus" => 0 }),
-        build_item(segments: "13 (+1)", value: 13, weight: 1, meta: { "bonus" => 1 }),
-        build_item(segments: "14 (+1)", value: 14, weight: 1, meta: { "bonus" => 1 }),
-        build_item(segments: "15 (+1)", value: 15, weight: 1, meta: { "bonus" => 1 }),
-        build_item(segments: "16 (+2)", value: 16, weight: 1, meta: { "bonus" => 2 }),
-        build_item(segments: "17 (+2)", value: 17, weight: 1, meta: { "bonus" => 2 }),
-        build_item(segments: "18 (+3)", value: 18, weight: 1, meta: { "bonus" => 3 })
+        build_item(segments: "3 (-3)", multiplier: 3, value: 1, weight: 1, meta: { "bonus" => -3 }),
+        build_item(segments: "4 (-2)", multiplier: 4, value: 1, weight: 1, meta: { "bonus" => -2 }),
+        build_item(segments: "5 (-2)", multiplier: 5, value: 1, weight: 1, meta: { "bonus" => -2 }),
+        build_item(segments: "6 (-1)", multiplier: 6, value: 1, weight: 1, meta: { "bonus" => -1 }),
+        build_item(segments: "7 (-1)", multiplier: 7, value: 1, weight: 1, meta: { "bonus" => -1 }),
+        build_item(segments: "8 (-1)", multiplier: 8, value: 1, weight: 1, meta: { "bonus" => -1 }),
+        build_item(segments: "9", multiplier: 9, value: 1, weight: 1, meta: { "bonus" => 0 }),
+        build_item(segments: "10", multiplier: 10, value: 1, weight: 1, meta: { "bonus" => 0 }),
+        build_item(segments: "11", multiplier: 11, value: 1, weight: 1, meta: { "bonus" => 0 }),
+        build_item(segments: "12", multiplier: 12, value: 1, weight: 1, meta: { "bonus" => 0 }),
+        build_item(segments: "13 (+1)", multiplier: 13, value: 1, weight: 1, meta: { "bonus" => 1 }),
+        build_item(segments: "14 (+1)", multiplier: 14, value: 1, weight: 1, meta: { "bonus" => 1 }),
+        build_item(segments: "15 (+1)", multiplier: 15, value: 1, weight: 1, meta: { "bonus" => 1 }),
+        build_item(segments: "16 (+2)", multiplier: 16, value: 1, weight: 1, meta: { "bonus" => 2 }),
+        build_item(segments: "17 (+2)", multiplier: 17, value: 1, weight: 1, meta: { "bonus" => 2 }),
+        build_item(segments: "18 (+3)", multiplier: 18, value: 1, weight: 1, meta: { "bonus" => 3 })
       ]
     )
   end

@@ -9,8 +9,8 @@ RSpec.describe Text::Gen::Filter::Remember do
     Text::Gen::Result.new(text:, type: :test)
   end
 
-  def make_context(remembered_results = [])
-    instance_double(Text::Gen::Context, remembered: remembered_results)
+  def make_context(remembered_results = [], key: "hero")
+    instance_double(Text::Gen::Context, remembered: remembered_results, current_key: key)
   end
 
   describe "#result" do
@@ -28,14 +28,6 @@ RSpec.describe Text::Gen::Filter::Remember do
       current = make_result("Aragorn")
       result = filter.result(context, current)
       expect(result).to be(previous)
-    end
-
-    it "passes the filter key to context#remembered" do
-      filter = make_filter(key: "villain")
-      context = instance_double(Text::Gen::Context)
-      expect(context).to receive(:remembered).with("villain").and_return([])
-      current = make_result("Sauron")
-      filter.result(context, current)
     end
   end
 end

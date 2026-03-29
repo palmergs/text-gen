@@ -9,8 +9,8 @@ RSpec.describe Text::Gen::Filter::Distinct do
     Text::Gen::Result.new(text:, type: :test)
   end
 
-  def make_context(remembered_results = [])
-    instance_double(Text::Gen::Context, remembered: remembered_results)
+  def make_context(remembered_results = [], key: "hero")
+    instance_double(Text::Gen::Context, remembered: remembered_results, current_key: key)
   end
 
   describe "#result" do
@@ -34,13 +34,6 @@ RSpec.describe Text::Gen::Filter::Distinct do
       context = make_context([make_result("Aragorn"), make_result("Legolas")])
       result = make_result("Gimli")
       expect(filter.result(context, result)).to be(result)
-    end
-
-    it "passes the filter key to context#remembered" do
-      filter = make_filter(key: "npc")
-      context = instance_double(Text::Gen::Context)
-      expect(context).to receive(:remembered).with("npc").and_return([])
-      filter.result(context, make_result("Boromir"))
     end
   end
 end

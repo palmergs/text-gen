@@ -6,7 +6,7 @@ module Text
       # Return nil if the text value has already been generated
       class Distinct < Base
         def result(context, result)
-          return result if @depth && context.depth != @depth
+          return result if key != context.current_key
 
           previous = context.remembered(key)
           return nil if previous.any? { |r| r.text.strip.downcase == result.text.strip.downcase }

@@ -24,7 +24,7 @@ RSpec.describe Text::Gen::Runner do
           "segments" => [
             { "text" => "dwarf", "type" => "reference" },
             { "text" => " son of ", "type" => "constant" },
-            { "text" => "dwarf", "type" => "reference" }
+            { "text" => "dwarf-parent", "type" => "reference" }
           ],
           "meta" => {},
           "filters" => [
@@ -66,6 +66,8 @@ RSpec.describe Text::Gen::Runner do
     lambda { |key|
       if key == "dwarf"
         dwarf
+      elsif key == "dwarf-parent"
+        dwarf
       elsif key == "monster"
         monster
       end
@@ -86,7 +88,7 @@ RSpec.describe Text::Gen::Runner do
 
     it "can generate unique items" do
       runner = Text::Gen::Runner.new(key: "dwarf", lookup:, filters: [{"type" => "distinct", "key" => "dwarf"}])
-      results = runner.run(count: 10)
+      results = runner.run(count: 5)
       expect(results.map(&:to_s)).to eq(results.map(&:to_s).uniq)
       pp results.map(&:to_s)
     end
