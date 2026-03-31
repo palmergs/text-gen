@@ -33,19 +33,15 @@ module Text
       end
 
       def with_filters(filters, offset: 0)
-        count = 0
-        (filters || []).each do |hsh|
-          filter = Filter.build(hsh, depth + offset)
-          next unless filter
+        filters_to_add = (filters || []).filter_map { |hsh| Filter.build(hsh, depth + offset) }
+        count = filters_to_add.size
 
-          count += 1
-          @filters << filter
-        end
+        @filters.unshift(*filters_to_add)
 
         begin
           yield
         ensure
-          @filters.pop(count)
+          @filters.shift(count)
         end
       end
 
