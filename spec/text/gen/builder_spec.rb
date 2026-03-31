@@ -105,6 +105,69 @@ RSpec.describe Text::Gen::Runner do
       pp results.map(&:to_s)
     end
 
+    it "applies item-level swap and pluralize filters to the assembled text" do
+      song_type = {
+        "meta" => {},
+        "filters" => [],
+        "items" => [
+          { "segments" => [{ "text" => "ballad", "type" => "constant" }], "meta" => {}, "filters" => [] },
+          { "segments" => [{ "text" => "song", "type" => "constant" }], "meta" => {}, "filters" => [] }
+        ]
+      }
+
+      # monster without capitalize so we can check pluralization cleanly
+      plain_monster = {
+        "meta" => {},
+        "filters" => [],
+        "items" => [
+          { "segments" => [{ "text" => "goblin", "type" => "constant" }], "meta" => {}, "filters" => [] }
+        ]
+      }
+
+      song_builder = {
+        "meta" => {},
+        "filters" => [],
+        "items" => [
+          {
+            "segments" => [
+              { "meta" => {}, "text" => "The ", "type" => "constant", "match" => "The ", "filters" => [] },
+              { "meta" => {}, "text" => "song-type", "type" => "reference", "match" => "[song-type]", "filters" => [] },
+              { "meta" => {}, "text" => " of the ", "type" => "constant", "match" => " of the ", "filters" => [] },
+              { "meta" => {}, "text" => "d4", "type" => "dice", "match" => "[d4]", "filters" => [] },
+              { "meta" => {}, "text" => " ", "type" => "constant", "match" => " ", "filters" => [] },
+              { "meta" => {}, "text" => "monster", "type" => "reference", "match" => "[monster]", "filters" => [] }
+            ],
+            "meta" => { "emotion" => ["playful"] },
+            "filters" => [{ "type" => "pluralize" }, { "key" => "_digit_without_one_", "type" => "swap" }],
+            "weight" => 1,
+            "value" => 0
+          }
+        ]
+      }
+
+      scoped_lookup = lambda { |key|
+        case key
+        when "song-type" then song_type
+        when "monster" then plain_monster
+        when "song" then song_builder
+        end
+      }
+
+      runner = Text::Gen::Runner.new(key: "song", lookup: scoped_lookup)
+      results = runner.run(count: 10)
+      expect(results.size).to eq(10)
+      results.each do |result|
+        if result.multiplier == 1
+          expect(result.text).not_to match("one"), "expected no 'one' text: #{result.text}"
+          expect(result.text).to end_with("goblin"), "expected text to not be pluralized: #{result.text}"
+        else
+          expect(result.text).not_to match(/\d/), "expected no digits but got: #{result.text}"
+          expect(result.text).to end_with("goblins"), "expected plural monster but got: #{result.text}"
+        end
+      end
+      pp results.map(&:text)
+    end
+
     it "applies segment filters to the referenced builder's output" do
       greeting = {
         "meta" => {},

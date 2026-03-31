@@ -28,7 +28,7 @@ RSpec.describe Text::Gen::Filter::Downcase do
       original = make_result("HELLO")
       result = filter.result(context, original)
       expect(result).not_to be(original)
-      expect(result.type).to eq("function:downcase")
+      expect(result.type).to eq("fn(downcase)")
     end
   end
 end

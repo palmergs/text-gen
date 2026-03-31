@@ -30,10 +30,16 @@ module Text
             case key
             when "_digit_"
               swap_digit(s)
+            when "_digit_without_one_"
+              if s == "1"
+                nil
+              else
+                swap_digit(s)
+              end
             else
               swap_any(s, key, val.to_s)
             end
-          end
+          end.compact
           arr.join(" ")
         end
 

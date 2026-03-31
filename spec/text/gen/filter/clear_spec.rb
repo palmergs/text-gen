@@ -53,7 +53,7 @@ RSpec.describe Text::Gen::Filter::Clear do
       original = make_result_with_meta("gem", { "color" => "red" })
       result = filter.result(context, original)
       expect(result).not_to be(original)
-      expect(result.type).to eq("function:clear")
+      expect(result.type).to eq("fn(clear:color:red)")
     end
   end
 end

@@ -48,7 +48,7 @@ RSpec.describe Text::Gen::Filter::Capitalize do
       original = make_result("hello")
       result = filter.result(context, original)
       expect(result).not_to be(original)
-      expect(result.type).to eq("function:capitalize")
+      expect(result.type).to eq("fn(capitalize)")
     end
 
     context "depth-restricted behavior" do

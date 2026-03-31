@@ -141,11 +141,12 @@ module Text
           results = item["segments"].map { |seg| run_segment(context, seg) }
           return if results.any?(&:nil?) || results.empty?
 
-          Result.merge(results,
+          result = Result.merge(results,
                        value: item["value"],
                        multiplier: item["multiplier"],
                        meta: item["meta"],
                        type: context.current_key)
+          context.apply_result_filters(result)
         end
       end
 

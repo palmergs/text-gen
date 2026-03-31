@@ -61,7 +61,7 @@ RSpec.describe Text::Gen::Filter::Meta do
       original = make_result("ruby")
       result = filter.result(context, original)
       expect(result).not_to be(original)
-      expect(result.type).to eq("function:meta")
+      expect(result.type).to eq("fn(meta:color:red)")
     end
   end
 end

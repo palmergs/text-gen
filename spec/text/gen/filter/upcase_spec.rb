@@ -28,7 +28,7 @@ RSpec.describe Text::Gen::Filter::Upcase do
       original = make_result("hello")
       result = filter.result(context, original)
       expect(result).not_to be(original)
-      expect(result.type).to eq("function:upcase")
+      expect(result.type).to eq("fn(upcase)")
     end
   end
 end

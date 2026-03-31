@@ -58,7 +58,7 @@ RSpec.describe Text::Gen::Filter::Swap do
       original = make_result("2 swords")
       result = filter.result(context, original)
       expect(result).not_to be(original)
-      expect(result.type).to eq("function:swap")
+      expect(result.type).to eq("fn(swap:_digit_)")
     end
   end
 end

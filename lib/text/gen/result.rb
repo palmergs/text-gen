@@ -29,6 +29,17 @@ module Text
         }
       end
 
+      def filter?
+        type.start_with?("fn(")
+      end
+
+      def filter_match?(component_key)
+        return true if type == component_key
+        return false unless filter?
+
+        components.any? { |c| c.filter_match?(component_key) }
+      end
+
       def merge_all_meta(results)
         (results || []).each { |r| @meta = Text::Gen::Meta.merge_meta(meta, r.meta) }
       end
@@ -69,7 +80,7 @@ module Text
             text: results.map(&:text).join(sep),
             type: type,
             value: val * mul,
-            multiplier: 1
+            multiplier: val.zero? ? mul : 1
           ).tap do |s|
             s.components.append(*results)
             s.merge_all_meta(results)

@@ -118,7 +118,10 @@ module Text
 
       def apply_result_filters(result)
         @filters.each do |filter|
-          result = filter.result(self, result) if filter.respond_to?(:result)
+          next unless filter.respond_to?(:result)
+          next if result.filter_match?(filter.component_key)
+
+          result = filter.result(self, result)
           return unless result
         end
 

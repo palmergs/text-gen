@@ -89,7 +89,7 @@ RSpec.describe Text::Gen::Filter::Pluralize do
       original = make_result("2 coin", multiplier: 2)
       result = filter.result(context, original)
       expect(result).not_to be(original)
-      expect(result.type).to eq("function:pluralize")
+      expect(result.type).to eq("fn(pluralize)")
     end
   end
 end

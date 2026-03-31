@@ -43,7 +43,7 @@ RSpec.describe Text::Gen::Filter::Titleize do
       original = make_result("the great sword")
       result = filter.result(context, original)
       expect(result).not_to be(original)
-      expect(result.type).to eq("function:titleize")
+      expect(result.type).to eq("fn(titleize)")
     end
   end
 end

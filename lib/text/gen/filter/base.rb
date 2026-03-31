@@ -12,7 +12,7 @@ module Text
         end
 
         def component_key
-          "function:#{type}"
+          "fn(#{to_s})"
         end
 
         # Shared utilities
@@ -30,6 +30,12 @@ module Text
 
         def type
           @type ||= @filter["type"]
+        end
+
+        def to_s
+          return "#{ type }:#{ key }:#{ value }" if value
+          return "#{ type }:#{ key }" if key
+          type
         end
 
         class << self
