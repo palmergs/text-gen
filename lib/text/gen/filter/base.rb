@@ -40,7 +40,11 @@ module Text
 
         class << self
           def filter_name
-            @filter_name ||= name.split("::").last.downcase
+            @filter_name ||= name.split("::").last
+          end
+
+          def filter_key
+            filter_name.downcase
           end
         end
       end

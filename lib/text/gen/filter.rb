@@ -13,7 +13,7 @@ module Text
 
         def build(hsh_or_key, depth)
           hsh = hsh_or_key.is_a?(Hash) ? hsh_or_key : key_to_hsh(hsh_or_key)
-          filter_class = available_filters.find { |f| f.filter_name == hsh["type"] }
+          filter_class = available_filters.find { |f| f.filter_key == hsh["type"] }
           filter_class.new(hsh, depth) if filter_class
         end
 
