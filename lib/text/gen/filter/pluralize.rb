@@ -32,6 +32,8 @@ module Text
           text = result.text
           text = if key && value
                    substitute(text, result.multiplier)
+                 elsif key
+                   pluralize_by_key(text, result.multiplier, result)
                  else
                    pluralize(text, result.multiplier)
                  end
@@ -46,6 +48,38 @@ module Text
         # e.g. "5 swords." => ["5", " ", "swords", "."]
         def tokenize(str)
           str.scan(/\w+|\W+/)
+        end
+
+        def pluralize_by_key(str, multiplier, result)
+          tokens = tokenize(str)
+          word_tokens = tokens.select { |t| t.match?(/\w/) }
+          idx = word_tokens.rindex { |s| to_num(s) }
+          num = multiplier > 1 ? multiplier : (idx ? to_num(word_tokens[idx]) : nil)
+          return str if num.nil? || num <= 1
+
+          component = find_component(result, key)
+          return str unless component
+
+          component_text = component.text
+          return str if component_text.nil? || component_text.strip.empty?
+
+          component_tokens = tokenize(component_text)
+          last_word_idx = component_tokens.rindex { |t| t.match?(/\w/) }
+          return str unless last_word_idx
+
+          dc = component_tokens[last_word_idx].downcase
+          component_tokens[last_word_idx] = exceptions(dc) || single_letter(dc) || others(dc) || ends_with_y(dc) || simple(dc)
+          str.sub(component_text, component_tokens.join)
+        end
+
+        def find_component(result, search_key)
+          return result if result.type == search_key
+
+          result.components.each do |c|
+            found = find_component(c, search_key)
+            return found if found
+          end
+          nil
         end
 
         def substitute(str, multiplier = 1)

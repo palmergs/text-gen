@@ -93,6 +93,49 @@ RSpec.describe Text::Gen::Filter::Pluralize do
       end
     end
 
+    context "when only key is given" do
+      def make_result_with_component(full_text, component_text, component_type, multiplier: 1)
+        parts = full_text.split(component_text, 2)
+        segments = []
+        segments << Text::Gen::Result.new(text: parts[0], type: :constant, multiplier: 1) unless parts[0].empty?
+        segments << Text::Gen::Result.new(text: component_text, type: component_type, multiplier: 1)
+        segments << Text::Gen::Result.new(text: parts[1], type: :constant, multiplier: 1) unless parts[1]&.empty?
+        Text::Gen::Result.merge(segments, multiplier:, separator: "", type: :sequence)
+      end
+
+      let(:filter) { described_class.new({ "type" => "pluralize", "key" => "heraldry-component" }, nil) }
+
+      it "pluralizes the last word of the named component, not the last word of the full text" do
+        result = make_result_with_component("5 torteaux azure", "torteaux", "heraldry-component", multiplier: 5)
+        output = filter.result(context, result)
+        expect(output.text).to eq("5 torteauxes azure")
+      end
+
+      it "works when the component text is multi-word" do
+        result = make_result_with_component("5 dark torteaux azure", "dark torteaux", "heraldry-component", multiplier: 5)
+        output = filter.result(context, result)
+        expect(output.text).to eq("5 dark torteauxes azure")
+      end
+
+      it "preserves trailing punctuation on the component word" do
+        result = make_result_with_component("5 torteaux.", "torteaux", "heraldry-component", multiplier: 5)
+        output = filter.result(context, result)
+        expect(output.text).to eq("5 torteauxes.")
+      end
+
+      it "does not pluralize when singular" do
+        original = make_result_with_component("1 torteaux azure", "torteaux", "heraldry-component")
+        output = filter.result(context, original)
+        expect(output).to be(original)
+      end
+
+      it "returns unchanged when component key is not found" do
+        original = Text::Gen::Result.new(text: "5 torteaux azure", type: :sequence, multiplier: 5)
+        output = filter.result(context, original)
+        expect(output).to be(original)
+      end
+    end
+
     context "when key and value are given" do
       it "substitutes key for value when plural via multiplier" do
         filter = make_filter_sub("torteaux", "tourteauxes")
