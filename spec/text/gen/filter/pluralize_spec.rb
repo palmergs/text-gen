@@ -7,6 +7,10 @@ RSpec.describe Text::Gen::Filter::Pluralize do
     described_class.new({ "type" => "pluralize" }, nil)
   end
 
+  def make_filter_sub(key, value)
+    described_class.new({ "type" => "pluralize", "key" => key, "value" => value }, nil)
+  end
+
   def make_result(text, multiplier: 1)
     Text::Gen::Result.new(text:, type: :test, multiplier:)
   end
@@ -57,6 +61,11 @@ RSpec.describe Text::Gen::Filter::Pluralize do
         result = make_filter.result(context, make_result("6 die", multiplier: 6))
         expect(result.text).to eq("6 dice")
       end
+
+      it "preserves trailing punctuation" do
+        result = make_filter.result(context, make_result("2 sword.", multiplier: 2))
+        expect(result.text).to eq("2 swords.")
+      end
     end
 
     context "when multiplier is 1" do
@@ -80,6 +89,39 @@ RSpec.describe Text::Gen::Filter::Pluralize do
       it "uses SINGLE words (a, an, the) as singular indicators" do
         original = make_result("a sword")
         result = make_filter.result(context, original)
+        expect(result).to be(original)
+      end
+    end
+
+    context "when key and value are given" do
+      it "substitutes key for value when plural via multiplier" do
+        filter = make_filter_sub("torteaux", "tourteauxes")
+        result = filter.result(context, make_result("5 torteaux", multiplier: 5))
+        expect(result.text).to eq("5 tourteauxes")
+      end
+
+      it "substitutes key for value when plural via text number" do
+        filter = make_filter_sub("torteaux", "tourteauxes")
+        result = filter.result(context, make_result("5 torteaux"))
+        expect(result.text).to eq("5 tourteauxes")
+      end
+
+      it "is case insensitive" do
+        filter = make_filter_sub("torteaux", "tourteauxes")
+        result = filter.result(context, make_result("5 Torteaux", multiplier: 5))
+        expect(result.text).to eq("5 tourteauxes")
+      end
+
+      it "preserves trailing punctuation" do
+        filter = make_filter_sub("torteaux", "tourteauxes")
+        result = filter.result(context, make_result("5 torteaux.", multiplier: 5))
+        expect(result.text).to eq("5 tourteauxes.")
+      end
+
+      it "does not substitute when singular" do
+        filter = make_filter_sub("torteaux", "tourteauxes")
+        original = make_result("1 torteaux")
+        result = filter.result(context, original)
         expect(result).to be(original)
       end
     end

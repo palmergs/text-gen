@@ -30,7 +30,11 @@ module Text
           return result if @depth && context.depth != @depth
 
           text = result.text
-          text = pluralize(text, result.multiplier)
+          text = if key && value
+                   substitute(text, result.multiplier)
+                 else
+                   pluralize(text, result.multiplier)
+                 end
           return result if text == result.text
 
           Result.from(result, text:, type: component_key)
@@ -38,27 +42,42 @@ module Text
 
         private
 
+        # Splits a string into alternating word and non-word tokens, preserving all characters.
+        # e.g. "5 swords." => ["5", " ", "swords", "."]
+        def tokenize(str)
+          str.scan(/\w+|\W+/)
+        end
+
+        def substitute(str, multiplier = 1)
+          tokens = tokenize(str)
+          word_tokens = tokens.select { |t| t.match?(/\w/) }
+          idx = word_tokens.rindex { |s| to_num(s) }
+          num = multiplier > 1 ? multiplier : (idx ? to_num(word_tokens[idx]) : nil)
+          return str if num.nil? || num <= 1
+
+          tokens.map! { |t| t.match?(/\A#{Regexp.escape(key)}\z/i) ? value : t }
+          tokens.join
+        end
+
         def pluralize(str, multiplier = 1)
           return str if str.empty?
 
-          arr = str.split(/\s+/)
-          return str if arr.length < 2
+          tokens = tokenize(str)
+          word_tokens = tokens.select { |t| t.match?(/\w/) }
+          return str if word_tokens.length < 2
 
-          idx = arr.rindex { |s| to_num(s) }
+          idx = word_tokens.rindex { |s| to_num(s) }
 
           # Use the multiplier if available, otherwise parse from text
-          num = if multiplier > 1
-                  multiplier
-                else
-                  (idx ? to_num(arr[idx]) : nil)
-                end
+          num = multiplier > 1 ? multiplier : (idx ? to_num(word_tokens[idx]) : nil)
 
           return str if num.nil? || num <= 1
-          return str if idx && idx >= arr.length - 1
+          return str if idx && idx >= word_tokens.length - 1
 
-          dc = arr[-1].downcase
-          arr[-1] = exceptions(dc) || single_letter(dc) || others(dc) || ends_with_y(dc) || simple(dc)
-          arr.join(" ")
+          last_word_idx = tokens.rindex { |t| t.match?(/\w/) }
+          dc = tokens[last_word_idx].downcase
+          tokens[last_word_idx] = exceptions(dc) || single_letter(dc) || others(dc) || ends_with_y(dc) || simple(dc)
+          tokens.join
         end
 
         def to_num(str)
