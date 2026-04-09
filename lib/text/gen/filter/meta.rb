@@ -3,6 +3,7 @@
 module Text
   module Gen
     module Filter
+      # Meta adds meta tags to the result
       class Meta < Base
         def result(context, result)
           return result if @depth && context.depth != @depth
