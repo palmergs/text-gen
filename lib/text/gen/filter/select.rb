@@ -3,8 +3,11 @@
 module Text
   module Gen
     module Filter
+      # Select reduces the items in the array to **only** those with passing
+      # metadata. This happens before generation as opposed to `match` which
+      # applies a pass/fail to the result.
       class Select < Base
-        def apply(items)
+        def items(_context, items)
           items.select do |item|
             pass_select?(item["meta"])
           end

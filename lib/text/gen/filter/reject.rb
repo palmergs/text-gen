@@ -3,6 +3,8 @@
 module Text
   module Gen
     module Filter
+      # Reject reduces the items in the array to **only** those without
+      # the given metadata. This is the opposite of `select`.
       class Reject < Base
         def items(_context, items)
           items.select do |item|

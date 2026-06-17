@@ -3,13 +3,15 @@
 module Text
   module Gen
     module Filter
+      # Exclude is the opposite of `match` and returns nil if
+      # the result metadata is matches the pattern in this filter.
       class Exclude < Base
         def result(context, result)
           return result if @depth && context.depth != @depth
-          return nil if result.nil?
-          return nil if value == "*" && result.meta.key?(key)
-          return nil if key == "*" && result.meta.values.any? { |arr| arr.include?(value) }
-          return nil if result.meta[key]&.include?(value)
+          return if result.nil?
+          return if value == "*" && result.meta.key?(key)
+          return if key == "*" && result.meta.values.any? { |arr| arr.include?(value) }
+          return if result.meta[key]&.include?(value)
 
           result
         end

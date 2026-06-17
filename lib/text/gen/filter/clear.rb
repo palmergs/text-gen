@@ -3,7 +3,7 @@
 module Text
   module Gen
     module Filter
-      # Clears result meta
+      # Clear removes result meta
       class Clear < Base
         def result(context, result)
           return result if @depth && context.depth != @depth

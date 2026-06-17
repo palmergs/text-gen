@@ -3,9 +3,12 @@
 module Text
   module Gen
     module Filter
+      # Censor looks up a different builder and rejects the result if
+      # the result text is included in the
       class Censor < Base
         def result(context, result)
           return result if @depth && context.depth != @depth
+
           return result if key.nil?
 
           builder = context.store.fetch(key)

@@ -9,7 +9,7 @@ module Text
           return result if key != context.current_key
 
           previous = context.remembered(key)
-          return nil if previous.any? { |r| r.text.strip.downcase == result.text.strip.downcase }
+          return if previous.any? { |r| r.text.strip.downcase == result.text.strip.downcase }
 
           result
         end

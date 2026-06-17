@@ -64,7 +64,7 @@ module Text
 
       def remembered(key = nil)
         key ||= current_key
-        @remembered.select {|k, _r| k == key }.map(&:last)
+        @remembered.select { |k, _r| k == key }.map(&:last)
       end
 
       def remember_checkpoint

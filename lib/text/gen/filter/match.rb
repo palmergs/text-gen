@@ -3,6 +3,8 @@
 module Text
   module Gen
     module Filter
+      # Match returns `nil` unless the result metadata includes
+      # the given pattern.
       class Match < Base
         def result(context, result)
           return result if @depth && context.depth != @depth
