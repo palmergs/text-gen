@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 RSpec.describe Text::Gen::Runner do
-  describe "random strategy" do
-    let(:random) do
+  describe "sample strategy" do
+    let(:sample) do
       {
-        "strategy" => "random:3d2",
+        "strategy" => "sample:3d2",
         "items" => [
           { "segments" => [{ "text" => "three" }] },
           { "segments" => [{ "text" => "four" }] },
@@ -13,8 +13,8 @@ RSpec.describe Text::Gen::Runner do
         ]
       }
     end
-    let(:lookup) { ->(_key) { random } }
-    let(:runner) { Text::Gen::Runner.new(key: "random", lookup:) }
+    let(:lookup) { ->(_key) { sample } }
+    let(:runner) { Text::Gen::Runner.new(key: "sample", lookup:) }
 
     it "generates a bell curve using dice" do
       results = runner.run(count: 1000)
@@ -22,6 +22,21 @@ RSpec.describe Text::Gen::Runner do
         acc[item.text] += 1
       end
       pp hsh
+      expect(hsh["four"]).to be > hsh["three"]
+      expect(hsh["four"]).to be > hsh["six"]
+    end
+
+    it "simple samples without dice" do
+      sample["strategy"] = "sample"
+      results = runner.run(count: 1000)
+      hsh = results.each_with_object(Hash.new { |h, k| h[k] = 0 }) do |item, acc|
+        acc[item.text] += 1
+      end
+      pp hsh
+
+      avg = hsh.values.sum.to_f / hsh.size
+      expect(hsh["four"].to_f - avg).to be_within(avg / 8.0).of(0), "Unexpected outlier for 'four': #{ hsh["four"] } vs #{ avg }"
+      expect(hsh["six"].to_f - avg).to be_within(avg / 8.0).of(0), "Unexpected outlier for 'six': #{ hsh["six"] } vs #{ avg }"
     end
   end
 
@@ -76,6 +91,59 @@ RSpec.describe Text::Gen::Runner do
       pp hsh
       expect(hsh["very bad"]).to be < hsh["common"]
       expect(hsh["can't happen"]).to be_nil
+    end
+
+    it "treats dice as a weighted strategy" do
+      weighted_with_dice["strategy"] = "2d6"
+      results = runner.run(count: 1000)
+      hsh = results.each_with_object({}) do |item, acc|
+        acc[item.text] ||= 0
+        acc[item.text] += 1
+      end
+      pp hsh
+      expect(hsh["very bad"]).to be < hsh["common"]
+      expect(hsh["can't happen"]).to be_nil
+    end
+  end
+
+  describe "weighted with wildcard strategy" do
+    let(:simple_builder) do
+      {
+        "strategy" => "sample",
+        "items" => [
+          {"segments" => [{"text" => "one"}]},
+          {"segments" => [{"text" => "two"}]},
+          {"segments" => [{"text" => "three"}]},
+          {"segments" => [{"text" => "four"}]},
+          {"segments" => [{"text" => "five"}]},
+          {"segments" => [{"text" => "six"}]},
+        ]
+      }
+    end
+    let(:weighted_with_wildcard) do
+      {
+        "strategy" => "weighted",
+        "items" => [
+          {"segments" => [{"type" => "reference", "text" => "simple_builder"}], "weight" => "*"},
+          {"segments" => [{"text" => "outer"}], "weight" => "1"}
+        ]
+      }
+    end
+    let(:lookup) { ->(key) { key == "simple_builder" ? simple_builder : weighted_with_wildcard } }
+    let(:runner) { Text::Gen::Runner.new(key: "weighted_with_wildcard", lookup:) }
+
+
+    it "wildcard calculates the number of entries in the first referenced segment for an item as the weight" do
+      results = runner.run(count: 1000)
+      hsh = results.each_with_object({}) do |item, acc|
+        acc[item.text] ||= 0
+        acc[item.text] += 1
+      end
+      pp hsh
+      avg = hsh.values.sum.to_f / hsh.values.size
+      hsh.each do |k,v|
+        expect(avg - v.to_f).to be_within(avg / 4.0).of(0), "Expected #{ k } to be roughly #{ avg } but was #{ v }"
+      end
     end
   end
 

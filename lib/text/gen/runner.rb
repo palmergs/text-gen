@@ -68,12 +68,12 @@ module Text
         return if items.empty?
 
         case context.current_strategy
+        when "sample"
+          run_random_item(context, items)
         when "sequence"
           run_item_sequence(context, items)
-        when "weighted"
-          run_weighted_items(context, items)
         else
-          run_random_item(context, items)
+          run_weighted_items(context, items)
         end
       end
 
@@ -94,7 +94,7 @@ module Text
       end
 
       def run_weighted_items(context, items)
-        total_weight = items.sum { |item| [item.fetch("weight", 1).to_i, 1].max }
+        total_weight = calculate_total_weight(context, items)
         dice = context.current_modifier
         rand_weight = if dice.nil? || dice.empty? || dice == "*"
                         rand(total_weight)
@@ -103,6 +103,7 @@ module Text
                         total - count # convert to 0-indexed
                       end
         return if rand_weight > total_weight
+
 
         current_weight = 0
         item = items.find do |item|
@@ -199,6 +200,36 @@ module Text
         context.with_filters(seg["filters"], offset: 1) do
           run_builder(context, builder)
         end
+      end
+
+      def calculate_weight(context, item)
+        weight = item["weight"]
+        if weight == "*"
+          reference = item["segments"]&.find { |s| s["type"] == "reference" }
+          key = reference&.fetch("text")
+          weight = lookup_and_count_items(context, key)
+        end
+
+        weight.to_i < 1 ? 1 : weight.to_i
+      end
+
+      def lookup_and_count_items(context, key)
+        return 0 unless key
+
+        builder = context.store.fetch(key)
+        return 0 unless builder
+
+        builder["items"]&.size || 1
+      end
+
+      def calculate_total_weight(context, items)
+        sum = 0
+        items.each do |item|
+          weight = calculate_weight(context, item)
+          item["weight"] = weight
+          sum += weight
+        end
+        sum
       end
 
       def random_from_dice(text)

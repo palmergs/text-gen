@@ -4,6 +4,8 @@ module Text
   module Gen
     # Keep the context for one run.
     class Context
+      KNOWN_STRATEGIES = Set.new(%w[random weighted sequence sample])
+
       attr_reader :store, :depth
 
       def initialize(store:, filters: nil, meta: nil, max_recursion: 10)
@@ -22,8 +24,17 @@ module Text
       def descend!(builder)
         @depth += 1
         @keys << builder["key"]
-        @strategy_stack << (builder["strategy"] || "random").split(":", 2)
+        @strategy_stack << strategy_to_stack_item(builder)
         raise MaxRecursionError if @depth > @max_recursion
+      end
+
+      def strategy_to_stack_item(builder)
+        strategy, modifier = builder.fetch("strategy", "weighted").split(":", 2)
+        unless KNOWN_STRATEGIES.include?(strategy)
+          modifier = strategy
+          strategy = "weighted"
+        end
+        [strategy, modifier]
       end
 
       def ascend!
@@ -50,7 +61,7 @@ module Text
       end
 
       def current_strategy
-        @strategy_stack.last&.first || "random"
+        @strategy_stack.last&.first || "weighted"
       end
 
       def current_modifier
