@@ -140,7 +140,7 @@ RSpec.describe Text::Gen::Runner do
         acc[item.text] += 1
       end
       pp hsh
-      avg = hsh.values.sum.to_f / hsh.values.size
+      avg = hsh.values.sum.to_f / hsh.size
       hsh.each do |k,v|
         expect(avg - v.to_f).to be_within(avg / 4.0).of(0), "Expected #{ k } to be roughly #{ avg } but was #{ v }"
       end
