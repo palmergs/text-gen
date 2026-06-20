@@ -52,9 +52,13 @@ module Text
 
         def pluralize_by_key(str, multiplier, result)
           tokens = tokenize(str)
-          word_tokens = tokens.select { |t| t.match?(/\w/) }
+          word_tokens = tokens.grep(/\w/)
           idx = word_tokens.rindex { |s| to_num(s) }
-          num = multiplier > 1 ? multiplier : (idx ? to_num(word_tokens[idx]) : nil)
+          num = if multiplier > 1
+                  multiplier
+                else
+                  (idx ? to_num(word_tokens[idx]) : nil)
+                end
           return str if num.nil? || num <= 1
 
           component = find_component(result, key)
@@ -68,7 +72,8 @@ module Text
           return str unless last_word_idx
 
           dc = component_tokens[last_word_idx].downcase
-          component_tokens[last_word_idx] = exceptions(dc) || single_letter(dc) || others(dc) || ends_with_y(dc) || simple(dc)
+          component_tokens[last_word_idx] =
+            exceptions(dc) || single_letter(dc) || others(dc) || ends_with_y(dc) || simple(dc)
           str.sub(component_text, component_tokens.join)
         end
 
@@ -84,9 +89,13 @@ module Text
 
         def substitute(str, multiplier = 1)
           tokens = tokenize(str)
-          word_tokens = tokens.select { |t| t.match?(/\w/) }
+          word_tokens = tokens.grep(/\w/)
           idx = word_tokens.rindex { |s| to_num(s) }
-          num = multiplier > 1 ? multiplier : (idx ? to_num(word_tokens[idx]) : nil)
+          num = if multiplier > 1
+                  multiplier
+                else
+                  (idx ? to_num(word_tokens[idx]) : nil)
+                end
           return str if num.nil? || num <= 1
 
           tokens.map! { |t| t.match?(/\A#{Regexp.escape(key)}\z/i) ? value : t }
@@ -97,13 +106,17 @@ module Text
           return str if str.empty?
 
           tokens = tokenize(str)
-          word_tokens = tokens.select { |t| t.match?(/\w/) }
+          word_tokens = tokens.grep(/\w/)
           return str if word_tokens.length < 2
 
           idx = word_tokens.rindex { |s| to_num(s) }
 
           # Use the multiplier if available, otherwise parse from text
-          num = multiplier > 1 ? multiplier : (idx ? to_num(word_tokens[idx]) : nil)
+          num = if multiplier > 1
+                  multiplier
+                else
+                  (idx ? to_num(word_tokens[idx]) : nil)
+                end
 
           return str if num.nil? || num <= 1
           return str if idx && idx >= word_tokens.length - 1

@@ -89,7 +89,8 @@ RSpec.describe "Playing Cards" do
   end
 
   it "can generate a card" do
-    runner = Text::Gen::Runner.new(key: "playing-card", lookup:, filters: [{"type" => "distinct", "key" => "playing-card"}])
+    runner = Text::Gen::Runner.new(key: "playing-card", lookup:,
+                                   filters: [{ "type" => "distinct", "key" => "playing-card" }])
     puts "Poker hand:"
     results = runner.run(count: 26)
     set = Set.new

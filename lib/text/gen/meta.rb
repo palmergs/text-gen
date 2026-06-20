@@ -33,7 +33,7 @@ module Text
           else
             hsh.each_key do |k|
               if hsh.key?(k)
-                new_hsh[k] = k == key ? hsh[k].select { |v| v != val } : hsh[k].dup
+                new_hsh[k] = k == key ? hsh[k].reject { |v| v == val } : hsh[k].dup
               end
             end
           end

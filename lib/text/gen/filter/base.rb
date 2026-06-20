@@ -12,7 +12,7 @@ module Text
         end
 
         def component_key
-          "fn(#{to_s})"
+          "fn(#{self})"
         end
 
         # Shared utilities
@@ -33,8 +33,9 @@ module Text
         end
 
         def to_s
-          return "#{ type }:#{ key }:#{ value }" if value
-          return "#{ type }:#{ key }" if key
+          return "#{type}:#{key}:#{value}" if value
+          return "#{type}:#{key}" if key
+
           type
         end
 

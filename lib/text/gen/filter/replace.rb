@@ -4,7 +4,7 @@ module Text
   module Gen
     module Filter
       class Replace < Base
-        def builder(context, builder)
+        def builder(_context, builder)
           return builder unless builder["key"] == key
 
           Result.new(text: value, type: "replace")

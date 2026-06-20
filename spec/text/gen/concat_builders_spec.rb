@@ -7,12 +7,12 @@ RSpec.describe Text::Gen::Runner do
         "key" => "builder1",
         "strategy" => "sample",
         "filters" => [],
-        "meta" => { "alpha" => ["one", "two"] },
+        "meta" => { "alpha" => %w[one two] },
         "items" => [
           { "segments" => [{ "text" => "one-a" }], "weight" => 10 },
           { "segments" => [{ "text" => "one-b" }] },
           { "segments" => [{ "text" => "one-c" }] },
-          { "segments" => [{ "text" => "one-d" }] },
+          { "segments" => [{ "text" => "one-d" }] }
         ]
       }
     end
@@ -22,20 +22,21 @@ RSpec.describe Text::Gen::Runner do
         "key" => "builder2",
         "strategy" => "sample",
         "filters" => [],
-        "meta" => { "alpha" => ["three", "four"], "beta" => ["five"] },
+        "meta" => { "alpha" => %w[three four], "beta" => ["five"] },
         "items" => [
           { "segments" => [{ "text" => "two-a" }], "weight" => 10 },
           { "segments" => [{ "text" => "two-b" }] },
           { "segments" => [{ "text" => "two-c" }] },
-          { "segments" => [{ "text" => "two-d" }] },
+          { "segments" => [{ "text" => "two-d" }] }
         ]
       }
     end
 
     let(:lookup) do
-      ->(key) {
+      lambda { |key|
         return builder1 if key == "builder1"
         return builder2 if key == "builder2"
+
         raise "What's going on?!?"
       }
     end
@@ -50,7 +51,7 @@ RSpec.describe Text::Gen::Runner do
 
       avg = hsh.values.sum / hsh.size.to_f
       hsh.each do |k, v|
-        expect(avg - v.to_f).to be_within(avg / 5.0).of(0), "Expected #{ k } to be roughly #{ avg } but was #{ v }"
+        expect(avg - v.to_f).to be_within(avg / 5.0).of(0), "Expected #{k} to be roughly #{avg} but was #{v}"
       end
     end
 
@@ -61,7 +62,8 @@ RSpec.describe Text::Gen::Runner do
       hsh = results.each_with_object({}) { |r, h| h[r.text] = (h[r.text] || 0) + 1 }
       pp hsh
       expect(hsh.values.count).to eq(8)
-      expect(hsh["two-a"] / hsh["one-b"]).to be_within(2.0).of(10.0), "Expected to see the weighted roughly 10x more than the non-weighted"
+      expect(hsh["two-a"] / hsh["one-b"]).to be_within(2.0).of(10.0),
+                                             "Expected to see the weighted roughly 10x more than the non-weighted"
     end
   end
 end

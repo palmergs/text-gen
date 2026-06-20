@@ -35,8 +35,10 @@ RSpec.describe Text::Gen::Runner do
       pp hsh
 
       avg = hsh.values.sum.to_f / hsh.size
-      expect(hsh["four"].to_f - avg).to be_within(avg / 8.0).of(0), "Unexpected outlier for 'four': #{ hsh["four"] } vs #{ avg }"
-      expect(hsh["six"].to_f - avg).to be_within(avg / 8.0).of(0), "Unexpected outlier for 'six': #{ hsh["six"] } vs #{ avg }"
+      expect(hsh["four"].to_f - avg).to be_within(avg / 8.0).of(0),
+                                        "Unexpected outlier for 'four': #{hsh["four"]} vs #{avg}"
+      expect(hsh["six"].to_f - avg).to be_within(avg / 8.0).of(0),
+                                       "Unexpected outlier for 'six': #{hsh["six"]} vs #{avg}"
     end
   end
 
@@ -111,12 +113,12 @@ RSpec.describe Text::Gen::Runner do
       {
         "strategy" => "sample",
         "items" => [
-          {"segments" => [{"text" => "one"}]},
-          {"segments" => [{"text" => "two"}]},
-          {"segments" => [{"text" => "three"}]},
-          {"segments" => [{"text" => "four"}]},
-          {"segments" => [{"text" => "five"}]},
-          {"segments" => [{"text" => "six"}]},
+          { "segments" => [{ "text" => "one" }] },
+          { "segments" => [{ "text" => "two" }] },
+          { "segments" => [{ "text" => "three" }] },
+          { "segments" => [{ "text" => "four" }] },
+          { "segments" => [{ "text" => "five" }] },
+          { "segments" => [{ "text" => "six" }] }
         ]
       }
     end
@@ -124,14 +126,13 @@ RSpec.describe Text::Gen::Runner do
       {
         "strategy" => "weighted",
         "items" => [
-          {"segments" => [{"type" => "reference", "text" => "simple_builder"}], "weight" => "*"},
-          {"segments" => [{"text" => "outer"}], "weight" => "1"}
+          { "segments" => [{ "type" => "reference", "text" => "simple_builder" }], "weight" => "*" },
+          { "segments" => [{ "text" => "outer" }], "weight" => "1" }
         ]
       }
     end
     let(:lookup) { ->(key) { key == "simple_builder" ? simple_builder : weighted_with_wildcard } }
     let(:runner) { Text::Gen::Runner.new(key: "weighted_with_wildcard", lookup:) }
-
 
     it "wildcard calculates the number of entries in the first referenced segment for an item as the weight" do
       results = runner.run(count: 1000)
@@ -141,8 +142,8 @@ RSpec.describe Text::Gen::Runner do
       end
       pp hsh
       avg = hsh.values.sum.to_f / hsh.size
-      hsh.each do |k,v|
-        expect(avg - v.to_f).to be_within(avg / 4.0).of(0), "Expected #{ k } to be roughly #{ avg } but was #{ v }"
+      hsh.each do |k, v|
+        expect(avg - v.to_f).to be_within(avg / 4.0).of(0), "Expected #{k} to be roughly #{avg} but was #{v}"
       end
     end
   end

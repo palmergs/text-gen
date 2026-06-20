@@ -99,7 +99,10 @@ RSpec.describe Text::Gen::Filter::Pluralize do
         segments = []
         segments << Text::Gen::Result.new(text: parts[0], type: :constant, multiplier: 1) unless parts[0].empty?
         segments << Text::Gen::Result.new(text: component_text, type: component_type, multiplier: 1)
-        segments << Text::Gen::Result.new(text: parts[1], type: :constant, multiplier: 1) unless parts[1]&.empty?
+        unless parts[1] && parts[1].empty?
+          segments << Text::Gen::Result.new(text: parts[1], type: :constant,
+                                            multiplier: 1)
+        end
         Text::Gen::Result.merge(segments, multiplier:, separator: "", type: :sequence)
       end
 

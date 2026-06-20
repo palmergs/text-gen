@@ -37,7 +37,7 @@ module Text
         keys = key.split("+")
         builders = keys.map do |key|
           builder = @lookup.call(key)
-          builder = not_found(key) unless builder
+          builder ||= not_found(key)
           builder
         end
 
@@ -47,14 +47,14 @@ module Text
 
       def merge_builders(builders)
         all_filters = builders.map { |b| b["filters"] }.flatten
-        all_meta = builders.inject({}) { |b, acc| acc = Text::Gen::Meta.merge_meta(acc, b["meta"]) }
+        all_meta = builders.inject({}) { |b, acc| Text::Gen::Meta.merge_meta(acc, b["meta"]) }
         all_items = builders.map { |b| b["items"] }.flatten
-        strategy = builders.all? {|b| b["strategy"] == "weighted" } ? "weighted" : "sample"
+        strategy = builders.all? { |b| b["strategy"] == "weighted" } ? "weighted" : "sample"
         {
           "strategy" => strategy,
           "filters" => all_filters,
           "meta" => all_meta,
-          "items" => all_items,
+          "items" => all_items
         }
       end
 

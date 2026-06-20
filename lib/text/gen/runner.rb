@@ -104,7 +104,6 @@ module Text
                       end
         return if rand_weight > total_weight
 
-
         current_weight = 0
         item = items.find do |item|
           current_weight += [item.fetch("weight", 1).to_i, 1].max
@@ -143,10 +142,10 @@ module Text
           return if results.any?(&:nil?) || results.empty?
 
           result = Result.merge(results,
-                       value: item["value"],
-                       multiplier: item["multiplier"],
-                       meta: item["meta"],
-                       type: context.current_key)
+                                value: item["value"],
+                                multiplier: item["multiplier"],
+                                meta: item["meta"],
+                                type: context.current_key)
           context.apply_result_filters(result)
         end
       end
@@ -210,7 +209,7 @@ module Text
           weight = lookup_and_count_items(context, key)
         end
 
-        weight.to_i < 1 ? 1 : weight.to_i
+        [weight.to_i, 1].max
       end
 
       def lookup_and_count_items(context, key)

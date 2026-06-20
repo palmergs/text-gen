@@ -64,11 +64,12 @@ RSpec.describe Text::Gen::Runner do
 
   let(:lookup) do
     lambda { |key|
-      if key == "dwarf"
+      case key
+      when "dwarf"
         dwarf
-      elsif key == "dwarf-parent"
+      when "dwarf-parent"
         dwarf
-      elsif key == "monster"
+      when "monster"
         monster
       end
     }
@@ -87,7 +88,7 @@ RSpec.describe Text::Gen::Runner do
     end
 
     it "can generate unique items" do
-      runner = Text::Gen::Runner.new(key: "dwarf", lookup:, filters: [{"type" => "distinct", "key" => "dwarf"}])
+      runner = Text::Gen::Runner.new(key: "dwarf", lookup:, filters: [{ "type" => "distinct", "key" => "dwarf" }])
       results = runner.run(count: 5)
       expect(results.map(&:to_s)).to eq(results.map(&:to_s).uniq)
       pp results.map(&:to_s)
