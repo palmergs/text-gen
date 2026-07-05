@@ -35,4 +35,13 @@ RSpec.describe Text::Gen::Segment::Parser do
     expect(segments[2]["type"]).to eq("reference")
     expect(segments[2]["text"]).to eq("test:test:test")
   end
+
+  it "parses references with parent and ancestor separators" do
+    segments = Text::Gen::Segment::Parser.parse("[test>test][test>>test]")
+    expect(segments.length).to eq(2)
+    expect(segments[0]["type"]).to eq("reference")
+    expect(segments[0]["text"]).to eq("test>test")
+    expect(segments[1]["type"]).to eq("reference")
+    expect(segments[1]["text"]).to eq("test>>test")
+  end
 end

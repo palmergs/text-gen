@@ -44,7 +44,7 @@ RSpec.describe Text::Gen::Runner do
     let(:runner) { Text::Gen::Runner.new(key: "builder1+builder2", lookup:) }
 
     it "generates results from both lists" do
-      results = runner.run(count: 1000)
+      results = runner.run(count: 20_000)
       hsh = results.each_with_object({}) { |r, h| h[r.text] = (h[r.text] || 0) + 1 }
       pp hsh
       expect(hsh.values.count).to eq(8)
@@ -58,7 +58,7 @@ RSpec.describe Text::Gen::Runner do
     it "generates weighted results from both lists if both lists are weighted without dice" do
       builder1["strategy"] = "weighted"
       builder2["strategy"] = "weighted"
-      results = runner.run(count: 1000)
+      results = runner.run(count: 20_000)
       hsh = results.each_with_object({}) { |r, h| h[r.text] = (h[r.text] || 0) + 1 }
       pp hsh
       expect(hsh.values.count).to eq(8)
