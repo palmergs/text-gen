@@ -10,7 +10,11 @@ RSpec.describe Text::Gen::Filter::Distinct do
   end
 
   def make_context(remembered_results = [], key: "hero")
-    instance_double(Text::Gen::Context, remembered: remembered_results, current_key: key)
+    instance_double(
+      Text::Gen::Context,
+      remembered: remembered_results,
+      current_key: key,
+      current_key_without_category: key.split(">")&.last)
   end
 
   describe "#result" do
@@ -25,6 +29,14 @@ RSpec.describe Text::Gen::Filter::Distinct do
       filter = make_filter
       previous = make_result("Aragorn")
       context = make_context([previous])
+      result = make_result("Aragorn")
+      expect(filter.result(context, result)).to be_nil
+    end
+
+    it "returns nil when text without category was already remembered" do
+      filter = make_filter
+      previous = make_result("Aragorn")
+      context = make_context([previous], key: "category>hero")
       result = make_result("Aragorn")
       expect(filter.result(context, result)).to be_nil
     end

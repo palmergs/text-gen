@@ -7,7 +7,7 @@ module Text
         def result(context, result)
           return result if key != context.current_key && key != context.current_key_without_category
 
-          previous = context.remembered(key)
+          previous = context.remembered
           return previous.sample unless previous.nil? || previous.empty?
 
           result

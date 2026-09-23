@@ -10,7 +10,11 @@ RSpec.describe Text::Gen::Filter::Remember do
   end
 
   def make_context(remembered_results = [], key: "hero")
-    instance_double(Text::Gen::Context, remembered: remembered_results, current_key: key)
+    instance_double(
+      Text::Gen::Context,
+      remembered: remembered_results,
+      current_key: key,
+      current_key_without_category: key.split(">")&.last)
   end
 
   describe "#result" do
@@ -25,6 +29,15 @@ RSpec.describe Text::Gen::Filter::Remember do
       filter = make_filter
       previous = make_result("Legolas")
       context = make_context([previous])
+      current = make_result("Aragorn")
+      result = filter.result(context, current)
+      expect(result).to be(previous)
+    end
+
+    it "returns a previously remembered result when one exists independent of category" do
+      filter = make_filter
+      previous = make_result("Legolas")
+      context = make_context([previous], key: "category>hero")
       current = make_result("Aragorn")
       result = filter.result(context, current)
       expect(result).to be(previous)

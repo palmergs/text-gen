@@ -60,6 +60,10 @@ module Text
         @keys.last
       end
 
+      def current_key_without_category
+        current_key.split(">")&.last
+      end
+
       def current_strategy
         @strategy_stack.last&.first || "weighted"
       end
@@ -69,12 +73,12 @@ module Text
       end
 
       def remember(result)
-        @remembered << [current_key, result]
+        @remembered << [current_key_without_category, result]
         result
       end
 
       def remembered(key = nil)
-        key ||= current_key
+        key ||= current_key_without_category
         @remembered.select { |k, _r| k == key }.map(&:last)
       end
 
